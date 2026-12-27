@@ -1780,6 +1780,47 @@ Minimum version required to store current data is: ` + bestVersion + `.
   // packages/plugin/src/client-locale.ts
   init_page_globals();
   var localeNamespace = "ds-harness-remote", en = {
+    goLanTitle: "LAN direct connection",
+    goLanStorageFailed: "LAN permissions could not be saved. Old permissions may return after a restart. Check local storage before continuing.",
+    goLanHostDisabled: "Allow remote control of this computer first.",
+    goLanChoose: "Choose a trusted interface on the phone’s network",
+    goLanPortBusy: "This port is in use. Free it before restarting LAN access.",
+    goLanHowTo: "On the same network, paste the private link into DSH Go and pair this computer. Stay signed in to Remote for fallback.",
+    goLanHint: "Let the Go app on the same Wi-Fi or LAN connect directly to this computer. Existing Remote relay connections are kept.",
+    goLanLoading: "Checking LAN status\u2026",
+    goLanLoadFailed: "Could not read LAN status.",
+    goLanRetry: "Retry",
+    goLanOff: "LAN access is off",
+    goLanDirect: "Direct connection active",
+    goLanListening: "Listening only \u2014 no device connected",
+    goLanNotListening: "Address unavailable",
+    goLanSelectInterface: "Private network interface",
+    goLanNoInterfaces: "No private IPv4 interface is available on this computer.",
+    goLanInterfaceLocked: "Turn off LAN access to change the interface.",
+    goLanEnable: "Enable LAN access",
+    goLanDisable: "Turn off LAN access",
+    goLanEndpoint: "Listening on {address}:{port}",
+    goLanNotListeningHint: "The selected address may be gone or the port may be in use. Turn LAN access off and on again, or choose another private interface.",
+    goLanSeparateAuth: "LAN device authorization is separate from Remote account sign-in. Turning off LAN access or revoking a device here does not change your Remote account.",
+    goLanPairHeading: "One-time pairing link",
+    goLanPairHint: "The link is created only when you click the button. It is valid for 5 minutes and can be used once.",
+    goLanGenerateLink: "Generate 5-minute link",
+    goLanLinkLabel: "LAN pairing link",
+    goLanCopyLink: "Copy link",
+    goLanCopied: "Copied",
+    goLanCopyFailed: "Clipboard is unavailable. Select the link and copy it manually.",
+    goLanCancelLink: "Cancel link",
+    goLanLinkExpiresIn: "Link expires in {time}",
+    goLanInvitePending: "A pairing link is already active and expires in {time}. For safety, the existing link is not shown again; cancel it to create a new one.",
+    goLanDevices: "Authorized LAN devices",
+    goLanNoDevices: "No device is authorized for LAN access yet.",
+    goLanUnknownDevice: "Unknown device",
+    goLanDeviceConnected: "Connected",
+    goLanDeviceOffline: "Not connected",
+    goLanRevoke: "Revoke",
+    goLanRevokeAria: "Revoke LAN access for {name}",
+    goLanActionFailed: "LAN access could not be updated. Check the host status and try again.",
+    goLanPairFailed: "The pairing link could not be created. Check the LAN status and try again.",
     downloadRemoteOriginal: "Download remote original",
     downloadRemoteOriginalFailed: "Could not download the remote original.",
     uploadTooLarge: "The file exceeds the current upload limit of {size}.",
@@ -2292,6 +2333,47 @@ If a code was sent, recover the original submission without changing it.`,
     modelShareClearDraft: "Clear form",
     modelShareBorrowStatusHostDisabled: "This device is not sharing models. Ask its owner to enable remote control and model sharing, and add a shared model. Then refresh here."
   }, zh = {
+    goLanTitle: "\u5C40\u57DF\u7F51\u76F4\u8FDE",
+    goLanStorageFailed: "局域网授权未能保存，重启后旧授权可能恢复。请先检查本地存储。",
+    goLanHostDisabled: "请先允许远程控制这台电脑。",
+    goLanChoose: "请选择与手机同网的可信网卡",
+    goLanPortBusy: "直连端口被占用。请先释放原端口，再关闭并重新开启直连。",
+    goLanHowTo: "手机连到同一局域网后，在 DSH Go 粘贴链接并配对这台电脑。链接仅供本人使用。保留 Remote 登录，外出时才能自动尝试中继。",
+    goLanHint: "\u5141\u8BB8\u540C\u4E00 Wi-Fi \u6216\u5C40\u57DF\u7F51\u5185\u7684 Go \u5E94\u7528\u76F4\u63A5\u8FDE\u63A5\u8FD9\u53F0\u7535\u8111\uFF1B\u539F\u6709 Remote \u4E2D\u7EE7\u4FDD\u6301\u53EF\u7528\u3002",
+    goLanLoading: "\u6B63\u5728\u68C0\u67E5\u5C40\u57DF\u7F51\u72B6\u6001\u2026",
+    goLanLoadFailed: "\u65E0\u6CD5\u8BFB\u53D6\u5C40\u57DF\u7F51\u72B6\u6001\u3002",
+    goLanRetry: "\u91CD\u8BD5",
+    goLanOff: "\u5C40\u57DF\u7F51\u672A\u5F00\u542F",
+    goLanDirect: "\u6B63\u5728\u76F4\u8FDE",
+    goLanListening: "\u4EC5\u5728\u76D1\u542C\uFF08\u5C1A\u65E0\u8BBE\u5907\u8FDE\u63A5\uFF09",
+    goLanNotListening: "\u5730\u5740\u4E0D\u53EF\u7528",
+    goLanSelectInterface: "\u79C1\u7F51\u7F51\u5361",
+    goLanNoInterfaces: "\u8FD9\u53F0\u7535\u8111\u6CA1\u6709\u53EF\u7528\u7684\u79C1\u7F51 IPv4 \u7F51\u5361\u3002",
+    goLanInterfaceLocked: "\u5173\u95ED\u5C40\u57DF\u7F51\u76F4\u8FDE\u540E\u53EF\u66F4\u6362\u7F51\u5361\u3002",
+    goLanEnable: "\u5F00\u542F\u5C40\u57DF\u7F51\u76F4\u8FDE",
+    goLanDisable: "\u5173\u95ED\u5C40\u57DF\u7F51\u76F4\u8FDE",
+    goLanEndpoint: "\u6B63\u5728\u76D1\u542C {address}:{port}",
+    goLanNotListeningHint: "\u6240\u9009\u5730\u5740\u53EF\u80FD\u5DF2\u5931\u6548\u6216\u7AEF\u53E3\u88AB\u5360\u7528\u3002\u8BF7\u5173\u95ED\u540E\u91CD\u65B0\u5F00\u542F\u5C40\u57DF\u7F51\u76F4\u8FDE\uFF0C\u6216\u66F4\u6362\u5176\u4ED6\u79C1\u7F51\u7F51\u5361\u3002",
+    goLanSeparateAuth: "\u5C40\u57DF\u7F51\u8BBE\u5907\u6388\u6743\u4E0E Remote \u8D26\u53F7\u767B\u5F55\u76F8\u4E92\u72EC\u7ACB\u3002\u5728\u6B64\u5173\u95ED\u5C40\u57DF\u7F51\u76F4\u8FDE\u6216\u64A4\u9500\u8BBE\u5907\uFF0C\u4E0D\u4F1A\u6539\u53D8\u4F60\u7684 Remote \u8D26\u53F7\u6388\u6743\u3002",
+    goLanPairHeading: "\u4E00\u6B21\u6027\u914D\u5BF9\u94FE\u63A5",
+    goLanPairHint: "\u4EC5\u5728\u4F60\u70B9\u51FB\u6309\u94AE\u540E\u751F\u6210\u94FE\u63A5\uFF0C5 \u5206\u949F\u5185\u6709\u6548\u4E14\u53EA\u80FD\u4F7F\u7528\u4E00\u6B21\u3002",
+    goLanGenerateLink: "\u751F\u6210 5 \u5206\u949F\u94FE\u63A5",
+    goLanLinkLabel: "\u5C40\u57DF\u7F51\u914D\u5BF9\u94FE\u63A5",
+    goLanCopyLink: "\u590D\u5236\u94FE\u63A5",
+    goLanCopied: "\u5DF2\u590D\u5236",
+    goLanCopyFailed: "\u526A\u8D34\u677F\u4E0D\u53EF\u7528\uFF0C\u8BF7\u624B\u52A8\u9009\u4E2D\u94FE\u63A5\u5E76\u590D\u5236\u3002",
+    goLanCancelLink: "\u53D6\u6D88\u94FE\u63A5",
+    goLanLinkExpiresIn: "\u94FE\u63A5\u5C06\u5728 {time} \u540E\u5931\u6548",
+    goLanInvitePending: "\u5DF2\u6709\u914D\u5BF9\u94FE\u63A5\u751F\u6548\u4E2D\uFF0C\u5C06\u5728 {time} \u540E\u5931\u6548\u3002\u4E3A\u5B89\u5168\u8D77\u89C1\u4E0D\u518D\u663E\u793A\u539F\u94FE\u63A5\uFF1B\u5982\u9700\u65B0\u94FE\u63A5\uFF0C\u8BF7\u5148\u53D6\u6D88\u5F53\u524D\u94FE\u63A5\u3002",
+    goLanDevices: "\u5DF2\u6388\u6743\u7684\u5C40\u57DF\u7F51\u8BBE\u5907",
+    goLanNoDevices: "\u5C1A\u65E0\u83B7\u5F97\u5C40\u57DF\u7F51\u6388\u6743\u7684\u8BBE\u5907\u3002",
+    goLanUnknownDevice: "\u672A\u77E5\u8BBE\u5907",
+    goLanDeviceConnected: "\u5DF2\u8FDE\u63A5",
+    goLanDeviceOffline: "\u672A\u8FDE\u63A5",
+    goLanRevoke: "\u64A4\u9500\u6388\u6743",
+    goLanRevokeAria: "\u64A4\u9500 {name} \u7684\u5C40\u57DF\u7F51\u6388\u6743",
+    goLanActionFailed: "\u65E0\u6CD5\u66F4\u65B0\u5C40\u57DF\u7F51\u8BBE\u7F6E\uFF0C\u8BF7\u68C0\u67E5\u4E3B\u673A\u72B6\u6001\u540E\u91CD\u8BD5\u3002",
+    goLanPairFailed: "\u65E0\u6CD5\u751F\u6210\u914D\u5BF9\u94FE\u63A5\uFF0C\u8BF7\u68C0\u67E5\u5C40\u57DF\u7F51\u72B6\u6001\u540E\u91CD\u8BD5\u3002",
     downloadRemoteOriginal: "\u4E0B\u8F7D\u8FDC\u7A0B\u539F\u6587\u4EF6",
     downloadRemoteOriginalFailed: "\u65E0\u6CD5\u4E0B\u8F7D\u8FDC\u7A0B\u539F\u6587\u4EF6\u3002",
     uploadTooLarge: "\u6587\u4EF6\u8D85\u8FC7\u5F53\u524D\u8FDE\u63A5\u7684\u5355\u6587\u4EF6\u4E0A\u4F20\u4E0A\u9650\uFF08{size}\uFF09\u3002",
@@ -2804,6 +2886,47 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     modelShareClearDraft: "\u6E05\u7A7A\u8868\u5355",
     modelShareBorrowStatusHostDisabled: "\u8FDC\u7A0B\u4E3B\u673A\u5F53\u524D\u672A\u5171\u4EAB\u6A21\u578B\u3002\u8BF7\u5728\u5BF9\u7AEF\u4E3B\u673A\u542F\u7528\u6B64\u529F\u80FD\u5E76\u6DFB\u52A0\u6A21\u578B\uFF0C\u7136\u540E\u5728\u6B64\u5237\u65B0\u3002"
   }, ru = {
+    goLanTitle: "\u041F\u0440\u044F\u043C\u043E\u0435 LAN-\u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u0435",
+    goLanStorageFailed: "Не удалось сохранить доступ по LAN. После перезапуска могут вернуться прежние разрешения. Проверьте локальное хранилище.",
+    goLanHostDisabled: "Сначала разрешите удалённое управление этим компьютером.",
+    goLanChoose: "Выберите доверенную сеть телефона",
+    goLanPortBusy: "Порт занят. Освободите его и включите доступ по LAN заново.",
+    goLanHowTo: "В той же сети вставьте личную ссылку в DSH Go и подключите компьютер. Для резервного канала не выходите из Remote.",
+    goLanHint: "\u0420\u0430\u0437\u0440\u0435\u0448\u0438\u0442\u0435 \u043F\u0440\u0438\u043B\u043E\u0436\u0435\u043D\u0438\u044E Go \u0432 \u0442\u043E\u0439 \u0436\u0435 \u0441\u0435\u0442\u0438 Wi-Fi \u0438\u043B\u0438 LAN \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0430\u0442\u044C\u0441\u044F \u043D\u0430\u043F\u0440\u044F\u043C\u0443\u044E \u043A \u044D\u0442\u043E\u043C\u0443 \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0443. \u0421\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u044E\u0449\u0438\u0439 \u0440\u0435\u043B\u0435\u0439 Remote \u043E\u0441\u0442\u0430\u0451\u0442\u0441\u044F \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u044B\u043C.",
+    goLanLoading: "\u041F\u0440\u043E\u0432\u0435\u0440\u043A\u0430 \u0434\u043E\u0441\u0442\u0443\u043F\u0430 \u043F\u043E LAN\u2026",
+    goLanLoadFailed: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u043E\u043B\u0443\u0447\u0438\u0442\u044C \u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435 LAN.",
+    goLanRetry: "\u041F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u044C",
+    goLanOff: "\u0414\u043E\u0441\u0442\u0443\u043F \u043F\u043E LAN \u0432\u044B\u043A\u043B\u044E\u0447\u0435\u043D",
+    goLanDirect: "\u041F\u0440\u044F\u043C\u043E\u0435 \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u0435 \u0430\u043A\u0442\u0438\u0432\u043D\u043E",
+    goLanListening: "\u0422\u043E\u043B\u044C\u043A\u043E \u043E\u0436\u0438\u0434\u0430\u043D\u0438\u0435 \u2014 \u043D\u0435\u0442 \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0451\u043D\u043D\u044B\u0445 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432",
+    goLanNotListening: "\u0410\u0434\u0440\u0435\u0441 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D",
+    goLanSelectInterface: "\u0418\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441 \u0447\u0430\u0441\u0442\u043D\u043E\u0439 \u0441\u0435\u0442\u0438",
+    goLanNoInterfaces: "\u041D\u0430 \u044D\u0442\u043E\u043C \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0435 \u043D\u0435\u0442 \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u043E\u0433\u043E \u0447\u0430\u0441\u0442\u043D\u043E\u0433\u043E \u0438\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441\u0430 IPv4.",
+    goLanInterfaceLocked: "\u0427\u0442\u043E\u0431\u044B \u0432\u044B\u0431\u0440\u0430\u0442\u044C \u0434\u0440\u0443\u0433\u043E\u0439 \u0438\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441, \u0432\u044B\u043A\u043B\u044E\u0447\u0438\u0442\u0435 \u0434\u043E\u0441\u0442\u0443\u043F \u043F\u043E LAN.",
+    goLanEnable: "\u0412\u043A\u043B\u044E\u0447\u0438\u0442\u044C \u0434\u043E\u0441\u0442\u0443\u043F \u043F\u043E LAN",
+    goLanDisable: "\u0412\u044B\u043A\u043B\u044E\u0447\u0438\u0442\u044C \u0434\u043E\u0441\u0442\u0443\u043F \u043F\u043E LAN",
+    goLanEndpoint: "\u041F\u0440\u043E\u0441\u043B\u0443\u0448\u0438\u0432\u0430\u043D\u0438\u0435 \u043D\u0430 {address}:{port}",
+    goLanNotListeningHint: "\u0412\u044B\u0431\u0440\u0430\u043D\u043D\u044B\u0439 \u0430\u0434\u0440\u0435\u0441 \u043C\u043E\u0433 \u0438\u0441\u0447\u0435\u0437\u043D\u0443\u0442\u044C \u0438\u043B\u0438 \u043F\u043E\u0440\u0442 \u0437\u0430\u043D\u044F\u0442. \u0412\u044B\u043A\u043B\u044E\u0447\u0438\u0442\u0435 \u0438 \u0441\u043D\u043E\u0432\u0430 \u0432\u043A\u043B\u044E\u0447\u0438\u0442\u0435 \u0434\u043E\u0441\u0442\u0443\u043F \u043F\u043E LAN \u043B\u0438\u0431\u043E \u0432\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u0434\u0440\u0443\u0433\u043E\u0439 \u0447\u0430\u0441\u0442\u043D\u044B\u0439 \u0438\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441.",
+    goLanSeparateAuth: "\u0410\u0432\u0442\u043E\u0440\u0438\u0437\u0430\u0446\u0438\u044F LAN-\u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432 \u043D\u0435 \u0441\u0432\u044F\u0437\u0430\u043D\u0430 \u0441\u043E \u0432\u0445\u043E\u0434\u043E\u043C \u0432 \u0430\u043A\u043A\u0430\u0443\u043D\u0442 Remote. \u041E\u0442\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u0435 LAN \u0438\u043B\u0438 \u043E\u0442\u0437\u044B\u0432 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430 \u0437\u0434\u0435\u0441\u044C \u043D\u0435 \u043C\u0435\u043D\u044F\u0435\u0442 \u0432\u0430\u0448 \u0430\u043A\u043A\u0430\u0443\u043D\u0442 Remote.",
+    goLanPairHeading: "\u041E\u0434\u043D\u043E\u0440\u0430\u0437\u043E\u0432\u0430\u044F \u0441\u0441\u044B\u043B\u043A\u0430 \u0434\u043B\u044F \u0441\u043E\u043F\u0440\u044F\u0436\u0435\u043D\u0438\u044F",
+    goLanPairHint: "\u0421\u0441\u044B\u043B\u043A\u0430 \u0441\u043E\u0437\u0434\u0430\u0451\u0442\u0441\u044F \u0442\u043E\u043B\u044C\u043A\u043E \u043F\u043E\u0441\u043B\u0435 \u043D\u0430\u0436\u0430\u0442\u0438\u044F \u043A\u043D\u043E\u043F\u043A\u0438. \u041E\u043D\u0430 \u0434\u0435\u0439\u0441\u0442\u0432\u0443\u0435\u0442 5 \u043C\u0438\u043D\u0443\u0442 \u0438 \u043C\u043E\u0436\u0435\u0442 \u0431\u044B\u0442\u044C \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u043D\u0430 \u043E\u0434\u0438\u043D \u0440\u0430\u0437.",
+    goLanGenerateLink: "\u0421\u043E\u0437\u0434\u0430\u0442\u044C \u0441\u0441\u044B\u043B\u043A\u0443 \u043D\u0430 5 \u043C\u0438\u043D\u0443\u0442",
+    goLanLinkLabel: "\u0421\u0441\u044B\u043B\u043A\u0430 \u0441\u043E\u043F\u0440\u044F\u0436\u0435\u043D\u0438\u044F LAN",
+    goLanCopyLink: "\u041A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0441\u0441\u044B\u043B\u043A\u0443",
+    goLanCopied: "\u0421\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D\u043E",
+    goLanCopyFailed: "\u0411\u0443\u0444\u0435\u0440 \u043E\u0431\u043C\u0435\u043D\u0430 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D. \u0412\u044B\u0434\u0435\u043B\u0438\u0442\u0435 \u0441\u0441\u044B\u043B\u043A\u0443 \u0438 \u0441\u043A\u043E\u043F\u0438\u0440\u0443\u0439\u0442\u0435 \u0435\u0451 \u0432\u0440\u0443\u0447\u043D\u0443\u044E.",
+    goLanCancelLink: "\u041E\u0442\u043C\u0435\u043D\u0438\u0442\u044C \u0441\u0441\u044B\u043B\u043A\u0443",
+    goLanLinkExpiresIn: "\u0421\u0441\u044B\u043B\u043A\u0430 \u0434\u0435\u0439\u0441\u0442\u0432\u0443\u0435\u0442 \u0435\u0449\u0451 {time}",
+    goLanInvitePending: "\u0421\u0441\u044B\u043B\u043A\u0430 \u0434\u043B\u044F \u0441\u043E\u043F\u0440\u044F\u0436\u0435\u043D\u0438\u044F \u0443\u0436\u0435 \u0430\u043A\u0442\u0438\u0432\u043D\u0430, \u0441\u0440\u043E\u043A \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u044F \u0438\u0441\u0442\u0435\u043A\u0430\u0435\u0442 \u0447\u0435\u0440\u0435\u0437 {time}. \u0412 \u0446\u0435\u043B\u044F\u0445 \u0431\u0435\u0437\u043E\u043F\u0430\u0441\u043D\u043E\u0441\u0442\u0438 \u0441\u0442\u0430\u0440\u0430\u044F \u0441\u0441\u044B\u043B\u043A\u0430 \u043D\u0435 \u043F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u0435\u0442\u0441\u044F; \u043E\u0442\u043C\u0435\u043D\u0438\u0442\u0435 \u0435\u0451, \u0447\u0442\u043E\u0431\u044B \u0441\u043E\u0437\u0434\u0430\u0442\u044C \u043D\u043E\u0432\u0443\u044E.",
+    goLanDevices: "\u0410\u0432\u0442\u043E\u0440\u0438\u0437\u043E\u0432\u0430\u043D\u043D\u044B\u0435 LAN-\u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430",
+    goLanNoDevices: "\u041F\u043E\u043A\u0430 \u043D\u0438 \u043E\u0434\u043D\u043E \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u043E \u043D\u0435 \u0430\u0432\u0442\u043E\u0440\u0438\u0437\u043E\u0432\u0430\u043D\u043E \u0434\u043B\u044F \u0434\u043E\u0441\u0442\u0443\u043F\u0430 \u043F\u043E LAN.",
+    goLanUnknownDevice: "\u041D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u043E\u0435 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u043E",
+    goLanDeviceConnected: "\u041F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u043E",
+    goLanDeviceOffline: "\u041D\u0435\u0442 \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u044F",
+    goLanRevoke: "\u041E\u0442\u043E\u0437\u0432\u0430\u0442\u044C",
+    goLanRevokeAria: "\u041E\u0442\u043E\u0437\u0432\u0430\u0442\u044C \u0434\u043E\u0441\u0442\u0443\u043F \u043F\u043E LAN \u0434\u043B\u044F {name}",
+    goLanActionFailed: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u044C \u0434\u043E\u0441\u0442\u0443\u043F \u043F\u043E LAN. \u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435 \u0445\u043E\u0441\u0442\u0430 \u0438 \u043F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u0435 \u043F\u043E\u043F\u044B\u0442\u043A\u0443.",
+    goLanPairFailed: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043E\u0437\u0434\u0430\u0442\u044C \u0441\u0441\u044B\u043B\u043A\u0443 \u0434\u043B\u044F \u0441\u043E\u043F\u0440\u044F\u0436\u0435\u043D\u0438\u044F. \u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435 LAN \u0438 \u043F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u0435 \u043F\u043E\u043F\u044B\u0442\u043A\u0443.",
     downloadRemoteOriginal: "\u0421\u043A\u0430\u0447\u0430\u0442\u044C \u0438\u0441\u0445\u043E\u0434\u043D\u044B\u0439 \u0444\u0430\u0439\u043B \u0441 \u0443\u0434\u0430\u043B\u0451\u043D\u043D\u043E\u0433\u043E \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430",
     downloadRemoteOriginalFailed: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043A\u0430\u0447\u0430\u0442\u044C \u0438\u0441\u0445\u043E\u0434\u043D\u044B\u0439 \u0444\u0430\u0439\u043B.",
     uploadTooLarge: "\u0424\u0430\u0439\u043B \u043F\u0440\u0435\u0432\u044B\u0448\u0430\u0435\u0442 \u0442\u0435\u043A\u0443\u0449\u0438\u0439 \u043B\u0438\u043C\u0438\u0442 \u0437\u0430\u0433\u0440\u0443\u0437\u043A\u0438 ({size}).",
@@ -3316,6 +3439,47 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     modelShareClearDraft: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C \u0444\u043E\u0440\u043C\u0443",
     modelShareBorrowStatusHostDisabled: "\u0423\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u043E \u043D\u0435 \u0434\u0435\u043B\u0438\u0442\u0441\u044F \u043C\u043E\u0434\u0435\u043B\u044F\u043C\u0438. \u041F\u043E\u043F\u0440\u043E\u0441\u0438\u0442\u0435 \u0432\u043B\u0430\u0434\u0435\u043B\u044C\u0446\u0430 \u0432\u043A\u043B\u044E\u0447\u0438\u0442\u044C \u0443\u0434\u0430\u043B\u0451\u043D\u043D\u043E\u0435 \u0443\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u0435 \u0438 \u043E\u0431\u0449\u0438\u0439 \u0434\u043E\u0441\u0442\u0443\u043F \u043A \u043C\u043E\u0434\u0435\u043B\u044F\u043C, \u0434\u043E\u0431\u0430\u0432\u0438\u0442\u044C \u043C\u043E\u0434\u0435\u043B\u044C, \u0437\u0430\u0442\u0435\u043C \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u0435 \u0441\u043F\u0438\u0441\u043E\u043A."
   }, uk = {
+    goLanTitle: "\u041F\u0440\u044F\u043C\u0435 LAN-\u043F\u0456\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u043D\u044F",
+    goLanStorageFailed: "Не вдалося зберегти доступ через LAN. Після перезапуску можуть повернутися старі дозволи. Перевірте локальне сховище.",
+    goLanHostDisabled: "Спочатку дозвольте дистанційне керування цим комп’ютером.",
+    goLanChoose: "Виберіть довірену мережу телефона",
+    goLanPortBusy: "Порт зайнятий. Звільніть його й увімкніть доступ через LAN знову.",
+    goLanHowTo: "У тій самій мережі вставте приватне посилання в DSH Go та підключіть комп’ютер. Для резервного каналу не виходьте з Remote.",
+    goLanHint: "\u0414\u043E\u0437\u0432\u043E\u043B\u044C\u0442\u0435 \u0437\u0430\u0441\u0442\u043E\u0441\u0443\u043D\u043A\u0443 Go \u0443 \u0442\u0456\u0439 \u0441\u0430\u043C\u0456\u0439 \u043C\u0435\u0440\u0435\u0436\u0456 Wi-Fi \u0430\u0431\u043E LAN \u043F\u0456\u0434\u043A\u043B\u044E\u0447\u0430\u0442\u0438\u0441\u044F \u043D\u0430\u043F\u0440\u044F\u043C\u0443 \u0434\u043E \u0446\u044C\u043E\u0433\u043E \u043A\u043E\u043C\u043F\u2019\u044E\u0442\u0435\u0440\u0430. \u041D\u0430\u044F\u0432\u043D\u0438\u0439 \u0440\u0435\u043B\u0435\u0439 Remote \u0437\u0430\u043B\u0438\u0448\u0430\u0454\u0442\u044C\u0441\u044F \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u0438\u043C.",
+    goLanLoading: "\u041F\u0435\u0440\u0435\u0432\u0456\u0440\u043A\u0430 \u0434\u043E\u0441\u0442\u0443\u043F\u0443 \u0447\u0435\u0440\u0435\u0437 LAN\u2026",
+    goLanLoadFailed: "\u041D\u0435 \u0432\u0434\u0430\u043B\u043E\u0441\u044F \u043F\u0440\u043E\u0447\u0438\u0442\u0430\u0442\u0438 \u0441\u0442\u0430\u043D LAN.",
+    goLanRetry: "\u0421\u043F\u0440\u043E\u0431\u0443\u0432\u0430\u0442\u0438 \u0449\u0435 \u0440\u0430\u0437",
+    goLanOff: "\u0414\u043E\u0441\u0442\u0443\u043F \u0447\u0435\u0440\u0435\u0437 LAN \u0432\u0438\u043C\u043A\u043D\u0435\u043D\u043E",
+    goLanDirect: "\u041F\u0440\u044F\u043C\u0435 \u043F\u0456\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u043D\u044F \u0430\u043A\u0442\u0438\u0432\u043D\u0435",
+    goLanListening: "\u041B\u0438\u0448\u0435 \u043E\u0447\u0456\u043A\u0443\u0432\u0430\u043D\u043D\u044F \u2014 \u043F\u0456\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u0445 \u043F\u0440\u0438\u0441\u0442\u0440\u043E\u0457\u0432 \u043D\u0435\u043C\u0430\u0454",
+    goLanNotListening: "\u0410\u0434\u0440\u0435\u0441\u0430 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u043D\u0430",
+    goLanSelectInterface: "\u0406\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441 \u043F\u0440\u0438\u0432\u0430\u0442\u043D\u043E\u0457 \u043C\u0435\u0440\u0435\u0436\u0456",
+    goLanNoInterfaces: "\u041D\u0430 \u0446\u044C\u043E\u043C\u0443 \u043A\u043E\u043C\u043F\u2019\u044E\u0442\u0435\u0440\u0456 \u043D\u0435\u043C\u0430\u0454 \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u043E\u0433\u043E \u043F\u0440\u0438\u0432\u0430\u0442\u043D\u043E\u0433\u043E \u0456\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441\u0443 IPv4.",
+    goLanInterfaceLocked: "\u0429\u043E\u0431 \u0437\u043C\u0456\u043D\u0438\u0442\u0438 \u0456\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441, \u0432\u0438\u043C\u043A\u043D\u0456\u0442\u044C \u0434\u043E\u0441\u0442\u0443\u043F \u0447\u0435\u0440\u0435\u0437 LAN.",
+    goLanEnable: "\u0423\u0432\u0456\u043C\u043A\u043D\u0443\u0442\u0438 \u0434\u043E\u0441\u0442\u0443\u043F \u0447\u0435\u0440\u0435\u0437 LAN",
+    goLanDisable: "\u0412\u0438\u043C\u043A\u043D\u0443\u0442\u0438 \u0434\u043E\u0441\u0442\u0443\u043F \u0447\u0435\u0440\u0435\u0437 LAN",
+    goLanEndpoint: "\u041F\u0440\u043E\u0441\u043B\u0443\u0445\u043E\u0432\u0443\u0432\u0430\u043D\u043D\u044F \u043D\u0430 {address}:{port}",
+    goLanNotListeningHint: "\u0412\u0438\u0431\u0440\u0430\u043D\u0430 \u0430\u0434\u0440\u0435\u0441\u0430 \u043C\u043E\u0433\u043B\u0430 \u0437\u043D\u0438\u043A\u043D\u0443\u0442\u0438 \u0430\u0431\u043E \u043F\u043E\u0440\u0442 \u0437\u0430\u0439\u043D\u044F\u0442\u0438\u0439. \u0412\u0438\u043C\u043A\u043D\u0456\u0442\u044C \u0456 \u0437\u043D\u043E\u0432\u0443 \u0443\u0432\u0456\u043C\u043A\u043D\u0456\u0442\u044C \u0434\u043E\u0441\u0442\u0443\u043F \u0447\u0435\u0440\u0435\u0437 LAN \u0430\u0431\u043E \u0432\u0438\u0431\u0435\u0440\u0456\u0442\u044C \u0456\u043D\u0448\u0438\u0439 \u043F\u0440\u0438\u0432\u0430\u0442\u043D\u0438\u0439 \u0456\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441.",
+    goLanSeparateAuth: "\u0410\u0432\u0442\u043E\u0440\u0438\u0437\u0430\u0446\u0456\u044F LAN-\u043F\u0440\u0438\u0441\u0442\u0440\u043E\u0457\u0432 \u043D\u0435 \u0437\u0430\u043B\u0435\u0436\u0438\u0442\u044C \u0432\u0456\u0434 \u0432\u0445\u043E\u0434\u0443 \u0432 \u0430\u043A\u0430\u0443\u043D\u0442 Remote. \u0412\u0438\u043C\u043A\u043D\u0435\u043D\u043D\u044F LAN \u0430\u0431\u043E \u0432\u0456\u0434\u043A\u043B\u0438\u043A\u0430\u043D\u043D\u044F \u043F\u0440\u0438\u0441\u0442\u0440\u043E\u044E \u0442\u0443\u0442 \u043D\u0435 \u0437\u043C\u0456\u043D\u044E\u0454 \u0432\u0430\u0448 \u0430\u043A\u0430\u0443\u043D\u0442 Remote.",
+    goLanPairHeading: "\u041E\u0434\u043D\u043E\u0440\u0430\u0437\u043E\u0432\u0435 \u043F\u043E\u0441\u0438\u043B\u0430\u043D\u043D\u044F \u0434\u043B\u044F \u0441\u043F\u043E\u043B\u0443\u0447\u0435\u043D\u043D\u044F",
+    goLanPairHint: "\u041F\u043E\u0441\u0438\u043B\u0430\u043D\u043D\u044F \u0441\u0442\u0432\u043E\u0440\u044E\u0454\u0442\u044C\u0441\u044F \u043B\u0438\u0448\u0435 \u043F\u0456\u0441\u043B\u044F \u043D\u0430\u0442\u0438\u0441\u043A\u0430\u043D\u043D\u044F \u043A\u043D\u043E\u043F\u043A\u0438. \u0412\u043E\u043D\u043E \u0434\u0456\u0454 5 \u0445\u0432\u0438\u043B\u0438\u043D \u0456 \u043C\u043E\u0436\u0435 \u0431\u0443\u0442\u0438 \u0432\u0438\u043A\u043E\u0440\u0438\u0441\u0442\u0430\u043D\u0435 \u043B\u0438\u0448\u0435 \u043E\u0434\u0438\u043D \u0440\u0430\u0437.",
+    goLanGenerateLink: "\u0421\u0442\u0432\u043E\u0440\u0438\u0442\u0438 \u043F\u043E\u0441\u0438\u043B\u0430\u043D\u043D\u044F \u043D\u0430 5 \u0445\u0432\u0438\u043B\u0438\u043D",
+    goLanLinkLabel: "\u041F\u043E\u0441\u0438\u043B\u0430\u043D\u043D\u044F \u0434\u043B\u044F \u0441\u043F\u043E\u043B\u0443\u0447\u0435\u043D\u043D\u044F LAN",
+    goLanCopyLink: "\u041A\u043E\u043F\u0456\u044E\u0432\u0430\u0442\u0438 \u043F\u043E\u0441\u0438\u043B\u0430\u043D\u043D\u044F",
+    goLanCopied: "\u0421\u043A\u043E\u043F\u0456\u0439\u043E\u0432\u0430\u043D\u043E",
+    goLanCopyFailed: "\u0411\u0443\u0444\u0435\u0440 \u043E\u0431\u043C\u0456\u043D\u0443 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u043D\u0438\u0439. \u0412\u0438\u0434\u0456\u043B\u0456\u0442\u044C \u043F\u043E\u0441\u0438\u043B\u0430\u043D\u043D\u044F \u0439 \u0441\u043A\u043E\u043F\u0456\u044E\u0439\u0442\u0435 \u0439\u043E\u0433\u043E \u0432\u0440\u0443\u0447\u043D\u0443.",
+    goLanCancelLink: "\u0421\u043A\u0430\u0441\u0443\u0432\u0430\u0442\u0438 \u043F\u043E\u0441\u0438\u043B\u0430\u043D\u043D\u044F",
+    goLanLinkExpiresIn: "\u041F\u043E\u0441\u0438\u043B\u0430\u043D\u043D\u044F \u0434\u0456\u0454 \u0449\u0435 {time}",
+    goLanInvitePending: "\u041F\u043E\u0441\u0438\u043B\u0430\u043D\u043D\u044F \u0434\u043B\u044F \u0441\u043F\u043E\u043B\u0443\u0447\u0435\u043D\u043D\u044F \u0432\u0436\u0435 \u0430\u043A\u0442\u0438\u0432\u043D\u0435, \u0442\u0435\u0440\u043C\u0456\u043D \u0434\u0456\u0457 \u0441\u043F\u043B\u0438\u0432\u0430\u0454 \u0447\u0435\u0440\u0435\u0437 {time}. \u0417 \u043C\u0456\u0440\u043A\u0443\u0432\u0430\u043D\u044C \u0431\u0435\u0437\u043F\u0435\u043A\u0438 \u0441\u0442\u0430\u0440\u0435 \u043F\u043E\u0441\u0438\u043B\u0430\u043D\u043D\u044F \u043D\u0435 \u043F\u043E\u043A\u0430\u0437\u0443\u0454\u0442\u044C\u0441\u044F; \u0441\u043A\u0430\u0441\u0443\u0439\u0442\u0435 \u0439\u043E\u0433\u043E, \u0449\u043E\u0431 \u0441\u0442\u0432\u043E\u0440\u0438\u0442\u0438 \u043D\u043E\u0432\u0435.",
+    goLanDevices: "\u0410\u0432\u0442\u043E\u0440\u0438\u0437\u043E\u0432\u0430\u043D\u0456 LAN-\u043F\u0440\u0438\u0441\u0442\u0440\u043E\u0457",
+    goLanNoDevices: "\u0416\u043E\u0434\u0435\u043D \u043F\u0440\u0438\u0441\u0442\u0440\u0456\u0439 \u0449\u0435 \u043D\u0435 \u0430\u0432\u0442\u043E\u0440\u0438\u0437\u043E\u0432\u0430\u043D\u043E \u0434\u043B\u044F \u0434\u043E\u0441\u0442\u0443\u043F\u0443 \u0447\u0435\u0440\u0435\u0437 LAN.",
+    goLanUnknownDevice: "\u041D\u0435\u0432\u0456\u0434\u043E\u043C\u0438\u0439 \u043F\u0440\u0438\u0441\u0442\u0440\u0456\u0439",
+    goLanDeviceConnected: "\u041F\u0456\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u043E",
+    goLanDeviceOffline: "\u041D\u0435\u043C\u0430\u0454 \u043F\u0456\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u043D\u044F",
+    goLanRevoke: "\u0412\u0456\u0434\u043A\u043B\u0438\u043A\u0430\u0442\u0438",
+    goLanRevokeAria: "\u0412\u0456\u0434\u043A\u043B\u0438\u043A\u0430\u0442\u0438 \u0434\u043E\u0441\u0442\u0443\u043F \u0447\u0435\u0440\u0435\u0437 LAN \u0434\u043B\u044F {name}",
+    goLanActionFailed: "\u041D\u0435 \u0432\u0434\u0430\u043B\u043E\u0441\u044F \u043E\u043D\u043E\u0432\u0438\u0442\u0438 \u0434\u043E\u0441\u0442\u0443\u043F \u0447\u0435\u0440\u0435\u0437 LAN. \u041F\u0435\u0440\u0435\u0432\u0456\u0440\u0442\u0435 \u0441\u0442\u0430\u043D \u0445\u043E\u0441\u0442\u0430 \u0439 \u0441\u043F\u0440\u043E\u0431\u0443\u0439\u0442\u0435 \u0449\u0435 \u0440\u0430\u0437.",
+    goLanPairFailed: "\u041D\u0435 \u0432\u0434\u0430\u043B\u043E\u0441\u044F \u0441\u0442\u0432\u043E\u0440\u0438\u0442\u0438 \u043F\u043E\u0441\u0438\u043B\u0430\u043D\u043D\u044F \u0434\u043B\u044F \u0441\u043F\u043E\u043B\u0443\u0447\u0435\u043D\u043D\u044F. \u041F\u0435\u0440\u0435\u0432\u0456\u0440\u0442\u0435 \u0441\u0442\u0430\u043D LAN \u0456 \u0441\u043F\u0440\u043E\u0431\u0443\u0439\u0442\u0435 \u0449\u0435 \u0440\u0430\u0437.",
     downloadRemoteOriginal: "\u0417\u0430\u0432\u0430\u043D\u0442\u0430\u0436\u0438\u0442\u0438 \u043E\u0440\u0438\u0433\u0456\u043D\u0430\u043B \u0456\u0437 \u0432\u0456\u0434\u0434\u0430\u043B\u0435\u043D\u043E\u0433\u043E \u043F\u0440\u0438\u0441\u0442\u0440\u043E\u044E",
     downloadRemoteOriginalFailed: "\u041D\u0435 \u0432\u0434\u0430\u043B\u043E\u0441\u044F \u0437\u0430\u0432\u0430\u043D\u0442\u0430\u0436\u0438\u0442\u0438 \u043E\u0440\u0438\u0433\u0456\u043D\u0430\u043B.",
     uploadTooLarge: "\u0424\u0430\u0439\u043B \u043F\u0435\u0440\u0435\u0432\u0438\u0449\u0443\u0454 \u043F\u043E\u0442\u043E\u0447\u043D\u0438\u0439 \u043B\u0456\u043C\u0456\u0442 \u0437\u0430\u0432\u0430\u043D\u0442\u0430\u0436\u0435\u043D\u043D\u044F ({size}).",
@@ -4994,6 +5158,327 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
       strokeLinejoin: "round"
     }));
   }
+  function createLanSection(React) {
+    function isMissingLanRoute(reason) {
+      let text = String(reason?.message ?? reason ?? "");
+      return (text.includes("goLan.") || text.includes("lan.")) && (text.endsWith(": HTTP 404") || text.endsWith(": HTTP 405"));
+    }
+    function applyLanView(previous, next, acceptLink, clearPairing) {
+      let incoming = next ?? {};
+      let pairing;
+      if (!clearPairing) {
+        let previousLink = previous?.pairing?.link;
+        let incomingPairing = incoming.pairing;
+        if (incomingPairing != null) {
+          let expires = typeof incomingPairing.expires == "number" ? incomingPairing.expires : previous?.pairing?.expires;
+          let link = acceptLink && typeof incomingPairing.link == "string" && incomingPairing.link !== "" ? incomingPairing.link : previous?.pairing?.expires === expires ? previousLink : void 0;
+          if (expires !== void 0)
+            pairing = link !== void 0 ? { link, expires } : { expires };
+        }
+      }
+      return {
+        enabled: incoming.enabled === true,
+        listening: incoming.listening === true,
+        notice: incoming.error === "storage-failure" ? "goLanStorageFailed"
+          : incoming.error === "HOST_DISABLED" ? "goLanHostDisabled"
+          : incoming.error === "port-in-use" ? "goLanPortBusy"
+          : incoming.error === "pairing-failed" ? "goLanPairFailed"
+          : incoming.error === "LAN_UNAVAILABLE" || incoming.error === "identity-unavailable" ? "goLanLoadFailed"
+          : incoming.error && !(incoming.enabled && !incoming.listening) ? "goLanActionFailed" : void 0,
+        interfaces: Array.isArray(incoming.interfaces) ? incoming.interfaces.map((item) => ({
+          id: String(item.id),
+          label: String(item.label ?? item.id),
+          address: String(item.address ?? "")
+        })) : previous?.interfaces ?? [],
+        interfaceId: typeof incoming.interfaceId == "string" ? incoming.interfaceId : void 0,
+        address: typeof incoming.address == "string" ? incoming.address : void 0,
+        port: typeof incoming.port == "number" ? incoming.port : void 0,
+        devices: Array.isArray(incoming.devices) ? incoming.devices.map((item) => ({
+          id: String(item.id),
+          name: item.name ?? "",
+          connected: item.connected === true
+        })) : previous?.devices ?? [],
+        pairing
+      };
+    }
+    return function(props) {
+      let { control, t, available = true } = props;
+      let [view, setView] = React.useState(void 0);
+      let [hidden, setHidden] = React.useState(false);
+      let [selectedId, setSelectedId] = React.useState("");
+      let [busy, setBusy] = React.useState(false);
+      let [error, setError] = React.useState(void 0);
+      let [copyState, setCopyState] = React.useState("idle");
+      let [now, setNow] = React.useState(() => Date.now());
+      let mountedRef = React.useRef(true);
+      let viewRef = React.useRef(void 0);
+      let mutation = React.useRef(0);
+      viewRef.current = view;
+      let load = async () => {
+        if (!mountedRef.current) return;
+        let revision = ++mutation.current;
+        setBusy(true);
+        setError(void 0);
+        try {
+          let result = await control("goLan.status");
+          if (!mountedRef.current || revision !== mutation.current) return;
+          let usable = result?.enabled === true && result?.listening === true;
+          setView((current) => applyLanView(current, result, false, !usable));
+          setNow(Date.now());
+        } catch (reason) {
+          if (!mountedRef.current || revision !== mutation.current) return;
+          if (isMissingLanRoute(reason)) {
+            setHidden(true);
+            return;
+          }
+          setView(void 0);
+          setError("goLanLoadFailed");
+        } finally {
+          if (mountedRef.current && revision === mutation.current) setBusy(false);
+        }
+      };
+      React.useEffect(() => {
+        mountedRef.current = true;
+        load();
+        return () => {
+          mountedRef.current = false;
+        };
+      }, [control, t]);
+      let enabled = view?.enabled === true;
+      let listening = enabled && view?.listening === true;
+      let interfaces = Array.isArray(view?.interfaces) ? view.interfaces : [];
+      let devices = Array.isArray(view?.devices) ? view.devices : [];
+      let activePairing = enabled && listening && view?.pairing !== void 0 && view.pairing.expires > now ? view.pairing : void 0;
+      let link = typeof activePairing?.link == "string" ? activePairing.link : "";
+      let hasLink = link !== "";
+      let pending = activePairing !== void 0 && !hasLink;
+      let remainingSeconds = activePairing === void 0 ? 0 : Math.max(0, Math.ceil((activePairing.expires - now) / 1e3));
+      let clock = String(Math.floor(remainingSeconds / 60)).padStart(2, "0") + ":" + String(remainingSeconds % 60).padStart(2, "0");
+      React.useEffect(() => {
+        if (!enabled || busy || hidden) return;
+        let pendingRead = false, stale = false;
+        let timer = setInterval(async () => {
+          if (pendingRead || globalThis.document?.hidden) return;
+          let revision = mutation.current;
+          pendingRead = true;
+          try {
+            let result = await control("goLan.status");
+            if (stale || mutation.current !== revision) return;
+            setView(current => applyLanView(current, result, false, !result?.listening));
+            setNow(Date.now());
+            setError(prior => prior === "goLanLoadFailed" ? void 0 : prior);
+          } catch {
+            if (!stale && mutation.current === revision) {
+              setView(void 0);
+              setError("goLanLoadFailed");
+            }
+          } finally { pendingRead = false; }
+        }, activePairing ? 2000 : 5000);
+        return () => { stale = true; clearInterval(timer); };
+      }, [control, enabled, busy, hidden, activePairing?.expires]);
+      React.useEffect(() => {
+        if (view?.pairing === void 0 || !enabled) return;
+        let timer = setInterval(() => setNow(Date.now()), 1e3);
+        return () => clearInterval(timer);
+      }, [view?.pairing?.expires, enabled]);
+      React.useEffect(() => {
+        if (view?.pairing === void 0 || view.pairing.expires > now) return;
+        let timer = setTimeout(() => {
+          setNow(Date.now());
+          setView((current) => {
+            if (current === void 0 || current.pairing === void 0 || current.pairing.expires > Date.now()) return current;
+            return { ...current, pairing: void 0 };
+          });
+          setCopyState("idle");
+        }, 0);
+        return () => clearTimeout(timer);
+      }, [view?.pairing?.expires, now]);
+      let readOnly = !available || busy;
+      let run = async (action, args) => {
+        if (busy || !available) return;
+        ++mutation.current;
+        setBusy(true);
+        setError(void 0);
+        try {
+          let result = args === void 0 ? await control("goLan." + action) : await control("goLan." + action, args);
+          if (!mountedRef.current) return;
+          if (action === "pair") {
+            let incoming = result?.pairing;
+            let valid = incoming !== void 0 && incoming !== null && typeof incoming.link == "string" && incoming.link !== "" && typeof incoming.expires == "number" && incoming.expires > Date.now() && result?.enabled === true && result?.listening === true;
+            if (!valid) {
+              setView((current) => current === void 0 ? current : { ...applyLanView(current, result, false, true), pairing: void 0 });
+              setError("goLanPairFailed");
+              return;
+            }
+            setCopyState("idle");
+          }
+          let clearPairing = action === "cancel" || result?.enabled !== true || result?.listening !== true;
+          setView((current) => applyLanView(current, result, action === "pair", clearPairing));
+          setNow(Date.now());
+          if (action === "cancel" || action === "disable") setCopyState("idle");
+        } catch (reason) {
+          if (!mountedRef.current) return;
+          setError(action === "pair" ? "goLanPairFailed" : "goLanActionFailed");
+        } finally {
+          if (mountedRef.current) setBusy(false);
+        }
+      };
+      let copyLink = async () => {
+        if (!hasLink) return;
+        let clipboard = typeof navigator !== "undefined" ? navigator.clipboard : void 0;
+        if (clipboard === void 0 || typeof clipboard.writeText != "function") {
+          setCopyState("failed");
+          return;
+        }
+        try {
+          await clipboard.writeText(link);
+          if (!mountedRef.current) return;
+          if (viewRef.current?.pairing?.link === link) setCopyState("copied");
+        } catch (reason) {
+          if (!mountedRef.current) return;
+          if (viewRef.current?.pairing?.link === link) setCopyState("failed");
+        }
+      };
+      if (hidden) return null;
+      let h = React.createElement;
+      let knownIds = interfaces.map((item) => item.id);
+      let preferred = enabled ? view.interfaceId : selectedId || view?.interfaceId;
+      let effectiveSelected = knownIds.includes(preferred) ? preferred : "";
+      let healthy = listening && typeof view?.address == "string" && typeof view?.port == "number";
+      let connected = devices.some((device) => device.connected);
+      let statusKey = !enabled ? "goLanOff" : healthy ? connected ? "goLanDirect" : "goLanListening" : "goLanNotListening";
+      let statusClass = "dshRemoteLanState" + (!enabled ? "" : healthy ? " isOn" : " isWarn");
+      let statusNode = view === void 0 ? (error === void 0 ? h("span", { className: "dshRemoteLanState" }, t("goLanLoading")) : null) : h("span", { className: statusClass, "data-lan-status": statusKey.replace("goLan", "").toLowerCase() }, t(statusKey));
+      let chevron = Chevron(React);
+      let summary = h("summary", { className: "dshRemoteAcpSummary dshRemoteLanHeading" },
+        h("div", { className: "dshRemoteAcpSummaryText" },
+          h("strong", null, t("goLanTitle")),
+          h("p", { className: "dshRemoteAcpHint" }, t("goLanHint"))
+        ),
+        h("span", { className: "dshRemoteAcpSummaryMeta" }, statusNode, chevron)
+      );
+      let body;
+      if (view === void 0) {
+        body = error === void 0
+          ? h("p", { className: "dshRemoteLanHint" }, t("goLanLoading"))
+          : h("div", { className: "dshRemoteLanBlock" },
+              h("p", { className: "dshRemoteLanError", role: "alert" }, t(error)),
+              h("div", { className: "dshRemoteLanActions" },
+                h("button", { type: "button", className: "dshRemoteLanButton", disabled: busy, onClick: () => load() }, t("goLanRetry"))
+              )
+            );
+      } else {
+        let hint = enabled
+          ? healthy
+            ? h("p", { className: "dshRemoteLanHint dshRemoteLanEndpoint" }, t("goLanEndpoint", { address: view.address, port: view.port }))
+            : h("p", { className: "dshRemoteLanHint" }, t("goLanNotListeningHint"))
+          : null;
+        let interfaceNote = enabled ? h("p", { className: "dshRemoteLanHint" }, t("goLanInterfaceLocked")) : null;
+        let controls = h("div", { className: "dshRemoteLanBlock" },
+          h("div", { className: "dshRemoteLanControls" },
+            h("label", { className: "dshRemoteLanField" },
+              h("span", null, t("goLanSelectInterface")),
+              h("select", {
+                value: effectiveSelected,
+                disabled: readOnly || enabled || interfaces.length === 0,
+                "aria-label": t("goLanSelectInterface"),
+                onChange: (event) => setSelectedId(event.target.value)
+              }, interfaces.length === 0
+                ? h("option", { value: "" }, t("goLanNoInterfaces"))
+                : [h("option", { key: "", value: "", disabled: true }, t(enabled ? "goLanNotListening" : "goLanChoose")),
+                   ...interfaces.map((item) => h("option", { key: item.id, value: item.id }, item.label + " \xB7 " + item.address))])
+            ),
+            h("div", { className: "dshRemoteLanActions" },
+              enabled
+                ? h("button", { type: "button", className: "dshRemoteLanButton isDanger", disabled: readOnly, onClick: () => run("disable") }, t("goLanDisable"))
+                : h("button", { type: "button", className: "dshRemoteLanButton isPrimary", disabled: readOnly || effectiveSelected === "", onClick: () => run("enable", { interfaceId: effectiveSelected }) }, t("goLanEnable"))
+            )
+          ),
+          view.notice === "goLanPortBusy" ? null : hint,
+          interfaceNote,
+          h("p", { className: "dshRemoteLanNote" }, t("goLanSeparateAuth"))
+        );
+        let pairing = null;
+        if (enabled && healthy) {
+          let pairActions;
+          if (hasLink) {
+            pairActions = [
+              h("div", { key: "link", className: "dshRemoteLanLinkField" },
+                h("label", { className: "dshRemoteLanLinkLabel" }, t("goLanLinkLabel")),
+                h("input", {
+                  type: "text",
+                  readOnly: true,
+                  value: link,
+                  spellCheck: false,
+                  autoComplete: "off",
+                  "aria-label": t("goLanLinkLabel"),
+                  onFocus: (event) => {
+                    if (typeof event?.target?.select == "function") event.target.select();
+                  }
+                })
+              ),
+              h("div", { key: "actions", className: "dshRemoteLanActions" },
+                h("button", { type: "button", className: "dshRemoteLanButton isPrimary", onClick: () => copyLink() }, copyState === "copied" ? t("goLanCopied") : t("goLanCopyLink")),
+                h("button", { type: "button", className: "dshRemoteLanButton", disabled: readOnly, onClick: () => run("cancel") }, t("goLanCancelLink")),
+                h("span", { className: "dshRemoteLanCountdown dshRemoteLanExpiry", "aria-live": "off" }, t("goLanLinkExpiresIn", { time: clock }))
+              ),
+              copyState === "failed" ? h("p", { key: "copy-failed", className: "dshRemoteLanCopyFailed", role: "status" }, t("goLanCopyFailed")) : null
+            ];
+          } else if (pending) {
+            pairActions = [
+              h("p", { key: "pending", className: "dshRemoteLanPending", "aria-live": "off" }, t("goLanInvitePending", { time: clock })),
+              h("div", { key: "actions", className: "dshRemoteLanActions" },
+                h("button", { type: "button", className: "dshRemoteLanButton", disabled: readOnly, onClick: () => run("cancel") }, t("goLanCancelLink"))
+              )
+            ];
+          } else {
+            pairActions = [
+              h("div", { key: "actions", className: "dshRemoteLanActions" },
+                h("button", { type: "button", className: "dshRemoteLanButton isPrimary", disabled: readOnly, onClick: () => run("pair") }, t("goLanGenerateLink"))
+              )
+            ];
+          }
+          pairing = h("div", { className: "dshRemoteLanBlock" },
+            h("h4", { className: "dshRemoteLanBlockTitle" }, t("goLanPairHeading")),
+            h("p", { className: "dshRemoteLanHint" }, t("goLanPairHint")),
+            h("p", { className: "dshRemoteLanHint" }, t("goLanHowTo")),
+            ...pairActions
+          );
+        }
+        let deviceItems = devices.map((device) => {
+          let displayName = typeof device.name == "string" && device.name !== "" ? device.name : t("goLanUnknownDevice");
+          if (devices.some(other => other.id !== device.id && other.name === device.name)) displayName += " · " + device.id.slice(-6);
+          return h("li", { key: device.id, className: "dshRemoteLanDevice" },
+            h("span", { className: "dshRemoteLanDeviceName" }, displayName),
+            h("span", { className: "dshRemoteLanPresence" + (device.connected ? " isOnline" : "") }, t(device.connected ? "goLanDeviceConnected" : "goLanDeviceOffline")),
+            h("button", {
+              type: "button",
+              className: "dshRemoteLanButton isDanger",
+              disabled: readOnly,
+              "aria-label": t("goLanRevokeAria", { name: displayName }),
+              onClick: () => run("revoke", { id: device.id })
+            }, t("goLanRevoke"))
+          );
+        });
+        let deviceBlock = h("div", { className: "dshRemoteLanBlock" },
+          h("h4", { className: "dshRemoteLanBlockTitle" }, t("goLanDevices")),
+          devices.length === 0
+            ? h("p", { className: "dshRemoteLanHint" }, t("goLanNoDevices"))
+            : h("ul", { className: "dshRemoteLanDevices", "aria-label": t("goLanDevices") }, ...deviceItems)
+        );
+        body = [
+          !(view.notice || error) ? null : h("p", { key: "error", className: "dshRemoteLanError", role: "alert" }, t(view.notice === "goLanStorageFailed" ? view.notice : error ?? view.notice)),
+          view.notice || error || !interfaces.length ? h("button", { key: "retry", type: "button", className: "dshRemoteLanButton", disabled: busy, onClick: load }, t("goLanRetry")) : null,
+          controls,
+          pairing,
+          deviceBlock
+        ];
+      }
+      return h("details", { className: "dshRemoteAuthorizationSetting dshRemoteAcpSetting dshRemoteLanSetting", onToggle: event => {
+        if (event.currentTarget.open && !busy) load();
+      } }, summary, h("div", { className: "dshRemoteLanBody" }, ...(Array.isArray(body) ? body : [body])));
+    };
+  }
   function createModelSharingSection(React, portal) {
     return function(props) {
       let { control, t, available = !0 } = props, [view, setView] = React.useState(void 0), [draftRows, setDraftRows] = React.useState([]), nextDraftId = React.useRef(0), [borrowingOpen, setBorrowingOpen] = React.useState(!1), [detailHostId, setDetailHostId] = React.useState(void 0), [connections, setConnections] = React.useState({}), detailPanel = React.useRef(null), detailTrigger = React.useRef(null), [networkError, setNetworkError] = React.useState(void 0), [busy, setBusy] = React.useState(!1), [error, setError] = React.useState(void 0), [concurrencyDraft, setConcurrencyDraft] = React.useState(void 0), [nameDrafts, setNameDrafts] = React.useState({}), viewRef = React.useRef(void 0), queueRef = React.useRef(Promise.resolve()), applyView = (next) => {
@@ -5553,7 +6038,7 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     copilot: { name: "Copilot", implementation: "GitHub Copilot CLI (copilot --acp)" }
   }, BUILTIN_ACP_SCAN_ONLY = /* @__PURE__ */ new Set(["cursor", "antigravity", "hermes"]);
   function createRemotePluginOptions(React, portal) {
-    let HiveRoomList = createHiveRoomList(React), ServerNotice = createServerNotice(React), HostPairingPanel = createHostPairingPanel(React), ModelSharingSection = createModelSharingSection(React, portal);
+    let HiveRoomList = createHiveRoomList(React), ServerNotice = createServerNotice(React), HostPairingPanel = createHostPairingPanel(React), ModelSharingSection = createModelSharingSection(React, portal), LanSection = createLanSection(React);
     function RemotePluginOptions(props) {
       let { t } = props, subscribeStatus = typeof props.statusFeed?.subscribe == "function" ? props.statusFeed.subscribe : () => () => {
       }, getStatusSnapshot = typeof props.statusFeed?.getSnapshot == "function" ? props.statusFeed.getSnapshot : () => {
@@ -6950,6 +7435,11 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
               t,
               available: writable
             }),
+            React.createElement(LanSection, {
+              control: props.control,
+              t,
+              available: writable
+            }),
             React.createElement(
               "div",
               { className: "dshRemoteConnection", "aria-live": "polite" },
@@ -7028,6 +7518,11 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
             acpSetting,
             remoteRpcAllowlistSetting,
             React.createElement(ModelSharingSection, {
+              control: props.control,
+              t,
+              available: writable
+            }),
+            React.createElement(LanSection, {
               control: props.control,
               t,
               available: writable
@@ -7843,6 +8338,50 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
       .dshRemoteModelShareRow input { grid-column: 1 / -1; grid-row: 2; }
       .dshRemoteModelShareRow button { grid-column: 2; grid-row: 1; }
     }`,
+      `.dshRemoteLanSetting { container-type: inline-size; }
+      .dshRemoteLanHeading > .dshRemoteAcpSummaryMeta { justify-self: end; gap: 8px; }
+      .dshRemoteLanSetting .dshRemoteAcpSummaryText p { margin: 2px 0 0; color: var(--dsw-alias-label-tertiary); font-size: 12px; line-height: 1.45; }
+      .dshRemoteLanState { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 999px; background: var(--dsw-alias-bg-layer-3, transparent); color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 1.5; white-space: nowrap; }
+      .dshRemoteLanState::before { content: ""; width: 6px; height: 6px; flex: 0 0 auto; border-radius: 50%; background: currentColor; opacity: .6; }
+      .dshRemoteLanState.isOn { color: var(--dsw-alias-state-success-primary); }
+      .dshRemoteLanState.isWarn { color: var(--dsw-alias-state-error-primary); }
+      .dshRemoteLanBody { display: grid; gap: 12px; min-width: 0; margin-top: 10px; padding: 12px 14px; border: .5px solid var(--dsw-alias-border-l2, transparent); border-radius: var(--dsw-radius-lg, 10px); background: var(--dsw-alias-bg-layer-2, transparent); color: var(--dsw-alias-label-primary); font-size: 13px; line-height: 1.45; }
+      .dshRemoteLanBlock { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+      .dshRemoteLanBlock + .dshRemoteLanBlock { padding-top: 12px; border-top: .5px solid var(--dsw-alias-border-l2, transparent); }
+      .dshRemoteLanControls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; }
+      .dshRemoteLanField { display: flex; flex: 1 1 220px; flex-direction: column; gap: 4px; min-width: 0; }
+      .dshRemoteLanField > span { color: var(--dsw-alias-label-secondary); font-size: 12px; }
+      .dshRemoteLanSetting select { box-sizing: border-box; width: 100%; height: 32px; margin: 0; padding: 0 8px; border: .5px solid var(--dsw-alias-border-l4, var(--dsw-alias-border-l2, transparent)); border-radius: var(--dsw-radius-md, 7px); background: var(--dsw-alias-bg-layer-3, transparent); color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; }
+      .dshRemoteLanSetting select:disabled { opacity: .5; }
+      .dshRemoteLanActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+      .dshRemoteLanButton { appearance: none; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 12px; border: .5px solid var(--dsw-alias-border-l4, var(--dsw-alias-border-l2, transparent)); border-radius: var(--dsw-radius-md, 7px); background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; line-height: 1.2; white-space: nowrap; cursor: pointer; }
+      .dshRemoteLanButton:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover, rgba(128, 128, 128, .12)); }
+      .dshRemoteLanButton.isPrimary { border-color: transparent; background: var(--dsw-alias-label-primary); color: var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-layer-1, #fff)); }
+      .dshRemoteLanButton.isPrimary:hover:not(:disabled) { background: var(--dsw-alias-label-primary); opacity: .86; }
+      .dshRemoteLanButton.isDanger { color: var(--dsw-alias-state-error-primary); }
+      .dshRemoteLanSetting button:disabled { opacity: .45; cursor: default; }
+      .dshRemoteLanSetting :is(button, select, input):focus-visible { outline: 2px solid var(--dsw-alias-brand-primary, var(--dsw-alias-label-primary)); outline-offset: 2px; }
+      .dshRemoteLanBlockTitle { margin: 0; color: var(--dsw-alias-label-primary); font-size: 13px; font-weight: 500; line-height: 1.45; }
+      .dshRemoteLanHint, .dshRemoteLanNote, .dshRemoteLanPending, .dshRemoteLanCountdown { margin: 0; color: var(--dsw-alias-label-tertiary); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+      .dshRemoteLanPending { color: var(--dsw-alias-label-secondary); }
+      .dshRemoteLanEndpoint { color: var(--dsw-alias-label-secondary); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .dshRemoteLanError { margin: 0; color: var(--dsw-alias-state-error-primary); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+      .dshRemoteLanLinkField { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+      .dshRemoteLanLinkLabel { color: var(--dsw-alias-label-secondary); font-size: 12px; }
+      .dshRemoteLanLinkField input { box-sizing: border-box; width: 100%; height: 32px; margin: 0; padding: 0 10px; border: .5px solid var(--dsw-alias-border-l4, var(--dsw-alias-border-l2, transparent)); border-radius: var(--dsw-radius-md, 7px); background: var(--dsw-alias-bg-layer-3, transparent); color: var(--dsw-alias-label-primary); font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .dshRemoteLanCopyFailed { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+      .dshRemoteLanDevices { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; list-style: none; }
+      .dshRemoteLanDevice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 8px 0; min-width: 0; }
+      .dshRemoteLanDevice + .dshRemoteLanDevice { border-top: .5px solid var(--dsw-alias-border-l2, transparent); }
+      .dshRemoteLanDeviceName { flex: 1 1 120px; min-width: 0; overflow-wrap: anywhere; }
+      .dshRemoteLanPresence { display: inline-flex; align-items: center; gap: 6px; color: var(--dsw-alias-label-tertiary); font-size: 12px; white-space: nowrap; }
+      .dshRemoteLanPresence::before { content: ""; width: 6px; height: 6px; flex: 0 0 auto; border-radius: 50%; background: currentColor; opacity: .55; }
+      .dshRemoteLanPresence.isOnline { color: var(--dsw-alias-state-success-primary); }
+      @container (max-width: 460px) {
+        .dshRemoteLanControls { align-items: stretch; }
+        .dshRemoteLanField { flex-basis: 100%; }
+        .dshRemoteLanState { padding: 2px 6px; }
+      }`,
       ".dshRemoteCancelWorkspace{min-height:36px;border:0;background:transparent;color:var(--dsw-alias-label-secondary);padding:6px 0;cursor:pointer}.dshRemoteCancelWorkspace:hover:not(:disabled){color:var(--dsw-alias-label-primary);text-decoration:underline}.dshRemoteCancelWorkspace:disabled{opacity:.5;cursor:default}",
       '.dshRemoteConnectedMenu{position:relative;flex:0 0 auto;margin-right:4px}.dshRemoteConnectedCount{appearance:none;display:inline-flex;align-items:center;justify-content:center;height:22px;border:0;border-radius:999px;background:var(--dsw-alias-bg-module-platform);color:var(--dsw-alias-label-secondary);box-shadow:0 1px 2px rgba(0,0,0,.18),0 0 0 1px rgba(255,255,255,.04) inset;padding:0 10px;font:inherit;font-size:11px;font-weight:500;line-height:17px;white-space:nowrap;cursor:default}.dshRemoteConnectedCount.isOnline{color:var(--dsw-alias-state-success-primary)}.dshRemoteConnectedCount.isInteractive{cursor:pointer}.dshRemoteConnectedCount.isInteractive:hover{filter:brightness(1.08)}.dshRemoteConnectedCount:disabled{opacity:1;cursor:default}.dshRemoteConnectedCount:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}.dshRemoteConnectedPanel{position:absolute;top:calc(100% + 8px);right:0;z-index:4;width:min(320px,calc(100vw - 48px));max-height:min(280px,40vh);overflow:auto;border:1px solid var(--dsw-alias-border-l2);border-radius:12px;background:var(--dsw-alias-bg-layer-2);box-shadow:0 10px 28px rgba(0,0,0,.28);padding:10px 12px}.dshRemoteConnectedPanelTitle{display:block;margin:0 0 6px;color:var(--dsw-alias-label-primary);font-size:12px;font-weight:600}.dshRemoteClientList{display:flex;flex-direction:column}.dshRemoteClientRow{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--dsw-alias-border-l2)}.dshRemoteClientRow:last-child{border-bottom:0}.dshRemoteClientRow>span{min-width:0;display:flex;flex-direction:column;gap:2px}.dshRemoteClientRow strong{font-size:13px;font-weight:500}.dshRemoteClientRow small{color:var(--dsw-alias-label-secondary);font-size:11px}.dshRemoteClientOnline{display:inline-flex;align-items:center;gap:6px;color:var(--dsw-alias-state-success-primary)!important}.dshRemoteClientOnline::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}',
       ".dshRemoteConnectedCount{height:auto;border-radius:0;background:transparent;box-shadow:none;padding:0 4px;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:3px}.dshRemoteConnectedCount.isInteractive:hover{filter:none;text-decoration-color:currentColor}.dshRemoteConnectedCount:focus-visible{outline-offset:3px;border-radius:3px}",

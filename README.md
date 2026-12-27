@@ -1,3 +1,7 @@
+> **非官方分支 · DSH Go 局域网优先**：基于 v0.6.12 的桌面插件改版。直连默认关闭。[配对、权限边界与验证方法](GO-LAN.md)。下方为上游说明，安装官方 npm 包不会包含本分支改动。
+>
+> **Unofficial fork · LAN-first DSH Go**: see [setup, limits and tests](GO-LAN.md). The upstream instructions below describe a different distribution.
+
 <p align="center">
   <img src="docs/images/hero-en.png" alt="DeepSeek Harness Remote — Connect once. Ready everywhere." width="100%">
 </p>

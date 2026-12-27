@@ -1,0 +1,1323 @@
+diff --git a/dist/client.github.js b/dist/client.github.js
+--- a/dist/client.github.js
++++ b/dist/client.github.js
+@@ -1780,6 +1780,47 @@ Minimum version required to store current data is: ` + bestVersion + `.
+   // packages/plugin/src/client-locale.ts
+   init_page_globals();
+   var localeNamespace = "ds-harness-remote", en = {
++    goLanTitle: "LAN direct connection",
++    goLanStorageFailed: "LAN permissions could not be saved. Old permissions may return after a restart. Check local storage before continuing.",
++    goLanHostDisabled: "Allow remote control of this computer first.",
++    goLanChoose: "Choose a trusted interface on the phone’s network",
++    goLanPortBusy: "This port is in use. Free it before restarting LAN access.",
++    goLanHowTo: "On the same network, paste the private link into DSH Go and pair this computer. Stay signed in to Remote for fallback.",
++    goLanHint: "Let the Go app on the same Wi-Fi or LAN connect directly to this computer. Existing Remote relay connections are kept.",
++    goLanLoading: "Checking LAN status\u2026",
++    goLanLoadFailed: "Could not read LAN status.",
++    goLanRetry: "Retry",
++    goLanOff: "LAN access is off",
++    goLanDirect: "Direct connection active",
++    goLanListening: "Listening only \u2014 no device connected",
++    goLanNotListening: "Address unavailable",
++    goLanSelectInterface: "Private network interface",
++    goLanNoInterfaces: "No private IPv4 interface is available on this computer.",
++    goLanInterfaceLocked: "Turn off LAN access to change the interface.",
++    goLanEnable: "Enable LAN access",
++    goLanDisable: "Turn off LAN access",
++    goLanEndpoint: "Listening on {address}:{port}",
++    goLanNotListeningHint: "The selected address may be gone or the port may be in use. Turn LAN access off and on again, or choose another private interface.",
++    goLanSeparateAuth: "LAN device authorization is separate from Remote account sign-in. Turning off LAN access or revoking a device here does not change your Remote account.",
++    goLanPairHeading: "One-time pairing link",
++    goLanPairHint: "The link is created only when you click the button. It is valid for 5 minutes and can be used once.",
++    goLanGenerateLink: "Generate 5-minute link",
++    goLanLinkLabel: "LAN pairing link",
++    goLanCopyLink: "Copy link",
++    goLanCopied: "Copied",
++    goLanCopyFailed: "Clipboard is unavailable. Select the link and copy it manually.",
++    goLanCancelLink: "Cancel link",
++    goLanLinkExpiresIn: "Link expires in {time}",
++    goLanInvitePending: "A pairing link is already active and expires in {time}. For safety, the existing link is not shown again; cancel it to create a new one.",
++    goLanDevices: "Authorized LAN devices",
++    goLanNoDevices: "No device is authorized for LAN access yet.",
++    goLanUnknownDevice: "Unknown device",
++    goLanDeviceConnected: "Connected",
++    goLanDeviceOffline: "Not connected",
++    goLanRevoke: "Revoke",
++    goLanRevokeAria: "Revoke LAN access for {name}",
++    goLanActionFailed: "LAN access could not be updated. Check the host status and try again.",
++    goLanPairFailed: "The pairing link could not be created. Check the LAN status and try again.",
+     downloadRemoteOriginal: "Download remote original",
+     downloadRemoteOriginalFailed: "Could not download the remote original.",
+     uploadTooLarge: "The file exceeds the current upload limit of {size}.",
+@@ -2292,6 +2333,47 @@ If a code was sent, recover the original submission without changing it.`,
+     modelShareClearDraft: "Clear form",
+     modelShareBorrowStatusHostDisabled: "This device is not sharing models. Ask its owner to enable remote control and model sharing, and add a shared model. Then refresh here."
+   }, zh = {
++    goLanTitle: "\u5C40\u57DF\u7F51\u76F4\u8FDE",
++    goLanStorageFailed: "局域网授权未能保存，重启后旧授权可能恢复。请先检查本地存储。",
++    goLanHostDisabled: "请先允许远程控制这台电脑。",
++    goLanChoose: "请选择与手机同网的可信网卡",
++    goLanPortBusy: "直连端口被占用。请先释放原端口，再关闭并重新开启直连。",
++    goLanHowTo: "手机连到同一局域网后，在 DSH Go 粘贴链接并配对这台电脑。链接仅供本人使用。保留 Remote 登录，外出时才能自动尝试中继。",
++    goLanHint: "\u5141\u8BB8\u540C\u4E00 Wi-Fi \u6216\u5C40\u57DF\u7F51\u5185\u7684 Go \u5E94\u7528\u76F4\u63A5\u8FDE\u63A5\u8FD9\u53F0\u7535\u8111\uFF1B\u539F\u6709 Remote \u4E2D\u7EE7\u4FDD\u6301\u53EF\u7528\u3002",
++    goLanLoading: "\u6B63\u5728\u68C0\u67E5\u5C40\u57DF\u7F51\u72B6\u6001\u2026",
++    goLanLoadFailed: "\u65E0\u6CD5\u8BFB\u53D6\u5C40\u57DF\u7F51\u72B6\u6001\u3002",
++    goLanRetry: "\u91CD\u8BD5",
++    goLanOff: "\u5C40\u57DF\u7F51\u672A\u5F00\u542F",
++    goLanDirect: "\u6B63\u5728\u76F4\u8FDE",
++    goLanListening: "\u4EC5\u5728\u76D1\u542C\uFF08\u5C1A\u65E0\u8BBE\u5907\u8FDE\u63A5\uFF09",
++    goLanNotListening: "\u5730\u5740\u4E0D\u53EF\u7528",
++    goLanSelectInterface: "\u79C1\u7F51\u7F51\u5361",
++    goLanNoInterfaces: "\u8FD9\u53F0\u7535\u8111\u6CA1\u6709\u53EF\u7528\u7684\u79C1\u7F51 IPv4 \u7F51\u5361\u3002",
++    goLanInterfaceLocked: "\u5173\u95ED\u5C40\u57DF\u7F51\u76F4\u8FDE\u540E\u53EF\u66F4\u6362\u7F51\u5361\u3002",
++    goLanEnable: "\u5F00\u542F\u5C40\u57DF\u7F51\u76F4\u8FDE",
++    goLanDisable: "\u5173\u95ED\u5C40\u57DF\u7F51\u76F4\u8FDE",
++    goLanEndpoint: "\u6B63\u5728\u76D1\u542C {address}:{port}",
++    goLanNotListeningHint: "\u6240\u9009\u5730\u5740\u53EF\u80FD\u5DF2\u5931\u6548\u6216\u7AEF\u53E3\u88AB\u5360\u7528\u3002\u8BF7\u5173\u95ED\u540E\u91CD\u65B0\u5F00\u542F\u5C40\u57DF\u7F51\u76F4\u8FDE\uFF0C\u6216\u66F4\u6362\u5176\u4ED6\u79C1\u7F51\u7F51\u5361\u3002",
++    goLanSeparateAuth: "\u5C40\u57DF\u7F51\u8BBE\u5907\u6388\u6743\u4E0E Remote \u8D26\u53F7\u767B\u5F55\u76F8\u4E92\u72EC\u7ACB\u3002\u5728\u6B64\u5173\u95ED\u5C40\u57DF\u7F51\u76F4\u8FDE\u6216\u64A4\u9500\u8BBE\u5907\uFF0C\u4E0D\u4F1A\u6539\u53D8\u4F60\u7684 Remote \u8D26\u53F7\u6388\u6743\u3002",
++    goLanPairHeading: "\u4E00\u6B21\u6027\u914D\u5BF9\u94FE\u63A5",
++    goLanPairHint: "\u4EC5\u5728\u4F60\u70B9\u51FB\u6309\u94AE\u540E\u751F\u6210\u94FE\u63A5\uFF0C5 \u5206\u949F\u5185\u6709\u6548\u4E14\u53EA\u80FD\u4F7F\u7528\u4E00\u6B21\u3002",
++    goLanGenerateLink: "\u751F\u6210 5 \u5206\u949F\u94FE\u63A5",
++    goLanLinkLabel: "\u5C40\u57DF\u7F51\u914D\u5BF9\u94FE\u63A5",
++    goLanCopyLink: "\u590D\u5236\u94FE\u63A5",
++    goLanCopied: "\u5DF2\u590D\u5236",
++    goLanCopyFailed: "\u526A\u8D34\u677F\u4E0D\u53EF\u7528\uFF0C\u8BF7\u624B\u52A8\u9009\u4E2D\u94FE\u63A5\u5E76\u590D\u5236\u3002",
++    goLanCancelLink: "\u53D6\u6D88\u94FE\u63A5",
++    goLanLinkExpiresIn: "\u94FE\u63A5\u5C06\u5728 {time} \u540E\u5931\u6548",
++    goLanInvitePending: "\u5DF2\u6709\u914D\u5BF9\u94FE\u63A5\u751F\u6548\u4E2D\uFF0C\u5C06\u5728 {time} \u540E\u5931\u6548\u3002\u4E3A\u5B89\u5168\u8D77\u89C1\u4E0D\u518D\u663E\u793A\u539F\u94FE\u63A5\uFF1B\u5982\u9700\u65B0\u94FE\u63A5\uFF0C\u8BF7\u5148\u53D6\u6D88\u5F53\u524D\u94FE\u63A5\u3002",
++    goLanDevices: "\u5DF2\u6388\u6743\u7684\u5C40\u57DF\u7F51\u8BBE\u5907",
++    goLanNoDevices: "\u5C1A\u65E0\u83B7\u5F97\u5C40\u57DF\u7F51\u6388\u6743\u7684\u8BBE\u5907\u3002",
++    goLanUnknownDevice: "\u672A\u77E5\u8BBE\u5907",
++    goLanDeviceConnected: "\u5DF2\u8FDE\u63A5",
++    goLanDeviceOffline: "\u672A\u8FDE\u63A5",
++    goLanRevoke: "\u64A4\u9500\u6388\u6743",
++    goLanRevokeAria: "\u64A4\u9500 {name} \u7684\u5C40\u57DF\u7F51\u6388\u6743",
++    goLanActionFailed: "\u65E0\u6CD5\u66F4\u65B0\u5C40\u57DF\u7F51\u8BBE\u7F6E\uFF0C\u8BF7\u68C0\u67E5\u4E3B\u673A\u72B6\u6001\u540E\u91CD\u8BD5\u3002",
++    goLanPairFailed: "\u65E0\u6CD5\u751F\u6210\u914D\u5BF9\u94FE\u63A5\uFF0C\u8BF7\u68C0\u67E5\u5C40\u57DF\u7F51\u72B6\u6001\u540E\u91CD\u8BD5\u3002",
+     downloadRemoteOriginal: "\u4E0B\u8F7D\u8FDC\u7A0B\u539F\u6587\u4EF6",
+     downloadRemoteOriginalFailed: "\u65E0\u6CD5\u4E0B\u8F7D\u8FDC\u7A0B\u539F\u6587\u4EF6\u3002",
+     uploadTooLarge: "\u6587\u4EF6\u8D85\u8FC7\u5F53\u524D\u8FDE\u63A5\u7684\u5355\u6587\u4EF6\u4E0A\u4F20\u4E0A\u9650\uFF08{size}\uFF09\u3002",
+@@ -2804,6 +2886,47 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
+     modelShareClearDraft: "\u6E05\u7A7A\u8868\u5355",
+     modelShareBorrowStatusHostDisabled: "\u8FDC\u7A0B\u4E3B\u673A\u5F53\u524D\u672A\u5171\u4EAB\u6A21\u578B\u3002\u8BF7\u5728\u5BF9\u7AEF\u4E3B\u673A\u542F\u7528\u6B64\u529F\u80FD\u5E76\u6DFB\u52A0\u6A21\u578B\uFF0C\u7136\u540E\u5728\u6B64\u5237\u65B0\u3002"
+   }, ru = {
++    goLanTitle: "\u041F\u0440\u044F\u043C\u043E\u0435 LAN-\u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u0435",
++    goLanStorageFailed: "Не удалось сохранить доступ по LAN. После перезапуска могут вернуться прежние разрешения. Проверьте локальное хранилище.",
++    goLanHostDisabled: "Сначала разрешите удалённое управление этим компьютером.",
++    goLanChoose: "Выберите доверенную сеть телефона",
++    goLanPortBusy: "Порт занят. Освободите его и включите доступ по LAN заново.",
++    goLanHowTo: "В той же сети вставьте личную ссылку в DSH Go и подключите компьютер. Для резервного канала не выходите из Remote.",
++    goLanHint: "\u0420\u0430\u0437\u0440\u0435\u0448\u0438\u0442\u0435 \u043F\u0440\u0438\u043B\u043E\u0436\u0435\u043D\u0438\u044E Go \u0432 \u0442\u043E\u0439 \u0436\u0435 \u0441\u0435\u0442\u0438 Wi-Fi \u0438\u043B\u0438 LAN \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0430\u0442\u044C\u0441\u044F \u043D\u0430\u043F\u0440\u044F\u043C\u0443\u044E \u043A \u044D\u0442\u043E\u043C\u0443 \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0443. \u0421\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u044E\u0449\u0438\u0439 \u0440\u0435\u043B\u0435\u0439 Remote \u043E\u0441\u0442\u0430\u0451\u0442\u0441\u044F \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u044B\u043C.",
++    goLanLoading: "\u041F\u0440\u043E\u0432\u0435\u0440\u043A\u0430 \u0434\u043E\u0441\u0442\u0443\u043F\u0430 \u043F\u043E LAN\u2026",
++    goLanLoadFailed: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u043E\u043B\u0443\u0447\u0438\u0442\u044C \u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435 LAN.",
++    goLanRetry: "\u041F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u044C",
++    goLanOff: "\u0414\u043E\u0441\u0442\u0443\u043F \u043F\u043E LAN \u0432\u044B\u043A\u043B\u044E\u0447\u0435\u043D",
++    goLanDirect: "\u041F\u0440\u044F\u043C\u043E\u0435 \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u0435 \u0430\u043A\u0442\u0438\u0432\u043D\u043E",
++    goLanListening: "\u0422\u043E\u043B\u044C\u043A\u043E \u043E\u0436\u0438\u0434\u0430\u043D\u0438\u0435 \u2014 \u043D\u0435\u0442 \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0451\u043D\u043D\u044B\u0445 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432",
++    goLanNotListening: "\u0410\u0434\u0440\u0435\u0441 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D",
++    goLanSelectInterface: "\u0418\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441 \u0447\u0430\u0441\u0442\u043D\u043E\u0439 \u0441\u0435\u0442\u0438",
++    goLanNoInterfaces: "\u041D\u0430 \u044D\u0442\u043E\u043C \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0435 \u043D\u0435\u0442 \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u043E\u0433\u043E \u0447\u0430\u0441\u0442\u043D\u043E\u0433\u043E \u0438\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441\u0430 IPv4.",
++    goLanInterfaceLocked: "\u0427\u0442\u043E\u0431\u044B \u0432\u044B\u0431\u0440\u0430\u0442\u044C \u0434\u0440\u0443\u0433\u043E\u0439 \u0438\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441, \u0432\u044B\u043A\u043B\u044E\u0447\u0438\u0442\u0435 \u0434\u043E\u0441\u0442\u0443\u043F \u043F\u043E LAN.",
++    goLanEnable: "\u0412\u043A\u043B\u044E\u0447\u0438\u0442\u044C \u0434\u043E\u0441\u0442\u0443\u043F \u043F\u043E LAN",
++    goLanDisable: "\u0412\u044B\u043A\u043B\u044E\u0447\u0438\u0442\u044C \u0434\u043E\u0441\u0442\u0443\u043F \u043F\u043E LAN",
++    goLanEndpoint: "\u041F\u0440\u043E\u0441\u043B\u0443\u0448\u0438\u0432\u0430\u043D\u0438\u0435 \u043D\u0430 {address}:{port}",
++    goLanNotListeningHint: "\u0412\u044B\u0431\u0440\u0430\u043D\u043D\u044B\u0439 \u0430\u0434\u0440\u0435\u0441 \u043C\u043E\u0433 \u0438\u0441\u0447\u0435\u0437\u043D\u0443\u0442\u044C \u0438\u043B\u0438 \u043F\u043E\u0440\u0442 \u0437\u0430\u043D\u044F\u0442. \u0412\u044B\u043A\u043B\u044E\u0447\u0438\u0442\u0435 \u0438 \u0441\u043D\u043E\u0432\u0430 \u0432\u043A\u043B\u044E\u0447\u0438\u0442\u0435 \u0434\u043E\u0441\u0442\u0443\u043F \u043F\u043E LAN \u043B\u0438\u0431\u043E \u0432\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u0434\u0440\u0443\u0433\u043E\u0439 \u0447\u0430\u0441\u0442\u043D\u044B\u0439 \u0438\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441.",
++    goLanSeparateAuth: "\u0410\u0432\u0442\u043E\u0440\u0438\u0437\u0430\u0446\u0438\u044F LAN-\u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432 \u043D\u0435 \u0441\u0432\u044F\u0437\u0430\u043D\u0430 \u0441\u043E \u0432\u0445\u043E\u0434\u043E\u043C \u0432 \u0430\u043A\u043A\u0430\u0443\u043D\u0442 Remote. \u041E\u0442\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u0435 LAN \u0438\u043B\u0438 \u043E\u0442\u0437\u044B\u0432 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430 \u0437\u0434\u0435\u0441\u044C \u043D\u0435 \u043C\u0435\u043D\u044F\u0435\u0442 \u0432\u0430\u0448 \u0430\u043A\u043A\u0430\u0443\u043D\u0442 Remote.",
++    goLanPairHeading: "\u041E\u0434\u043D\u043E\u0440\u0430\u0437\u043E\u0432\u0430\u044F \u0441\u0441\u044B\u043B\u043A\u0430 \u0434\u043B\u044F \u0441\u043E\u043F\u0440\u044F\u0436\u0435\u043D\u0438\u044F",
++    goLanPairHint: "\u0421\u0441\u044B\u043B\u043A\u0430 \u0441\u043E\u0437\u0434\u0430\u0451\u0442\u0441\u044F \u0442\u043E\u043B\u044C\u043A\u043E \u043F\u043E\u0441\u043B\u0435 \u043D\u0430\u0436\u0430\u0442\u0438\u044F \u043A\u043D\u043E\u043F\u043A\u0438. \u041E\u043D\u0430 \u0434\u0435\u0439\u0441\u0442\u0432\u0443\u0435\u0442 5 \u043C\u0438\u043D\u0443\u0442 \u0438 \u043C\u043E\u0436\u0435\u0442 \u0431\u044B\u0442\u044C \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u043D\u0430 \u043E\u0434\u0438\u043D \u0440\u0430\u0437.",
++    goLanGenerateLink: "\u0421\u043E\u0437\u0434\u0430\u0442\u044C \u0441\u0441\u044B\u043B\u043A\u0443 \u043D\u0430 5 \u043C\u0438\u043D\u0443\u0442",
++    goLanLinkLabel: "\u0421\u0441\u044B\u043B\u043A\u0430 \u0441\u043E\u043F\u0440\u044F\u0436\u0435\u043D\u0438\u044F LAN",
++    goLanCopyLink: "\u041A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0441\u0441\u044B\u043B\u043A\u0443",
++    goLanCopied: "\u0421\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D\u043E",
++    goLanCopyFailed: "\u0411\u0443\u0444\u0435\u0440 \u043E\u0431\u043C\u0435\u043D\u0430 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D. \u0412\u044B\u0434\u0435\u043B\u0438\u0442\u0435 \u0441\u0441\u044B\u043B\u043A\u0443 \u0438 \u0441\u043A\u043E\u043F\u0438\u0440\u0443\u0439\u0442\u0435 \u0435\u0451 \u0432\u0440\u0443\u0447\u043D\u0443\u044E.",
++    goLanCancelLink: "\u041E\u0442\u043C\u0435\u043D\u0438\u0442\u044C \u0441\u0441\u044B\u043B\u043A\u0443",
++    goLanLinkExpiresIn: "\u0421\u0441\u044B\u043B\u043A\u0430 \u0434\u0435\u0439\u0441\u0442\u0432\u0443\u0435\u0442 \u0435\u0449\u0451 {time}",
++    goLanInvitePending: "\u0421\u0441\u044B\u043B\u043A\u0430 \u0434\u043B\u044F \u0441\u043E\u043F\u0440\u044F\u0436\u0435\u043D\u0438\u044F \u0443\u0436\u0435 \u0430\u043A\u0442\u0438\u0432\u043D\u0430, \u0441\u0440\u043E\u043A \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u044F \u0438\u0441\u0442\u0435\u043A\u0430\u0435\u0442 \u0447\u0435\u0440\u0435\u0437 {time}. \u0412 \u0446\u0435\u043B\u044F\u0445 \u0431\u0435\u0437\u043E\u043F\u0430\u0441\u043D\u043E\u0441\u0442\u0438 \u0441\u0442\u0430\u0440\u0430\u044F \u0441\u0441\u044B\u043B\u043A\u0430 \u043D\u0435 \u043F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u0435\u0442\u0441\u044F; \u043E\u0442\u043C\u0435\u043D\u0438\u0442\u0435 \u0435\u0451, \u0447\u0442\u043E\u0431\u044B \u0441\u043E\u0437\u0434\u0430\u0442\u044C \u043D\u043E\u0432\u0443\u044E.",
++    goLanDevices: "\u0410\u0432\u0442\u043E\u0440\u0438\u0437\u043E\u0432\u0430\u043D\u043D\u044B\u0435 LAN-\u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430",
++    goLanNoDevices: "\u041F\u043E\u043A\u0430 \u043D\u0438 \u043E\u0434\u043D\u043E \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u043E \u043D\u0435 \u0430\u0432\u0442\u043E\u0440\u0438\u0437\u043E\u0432\u0430\u043D\u043E \u0434\u043B\u044F \u0434\u043E\u0441\u0442\u0443\u043F\u0430 \u043F\u043E LAN.",
++    goLanUnknownDevice: "\u041D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u043E\u0435 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u043E",
++    goLanDeviceConnected: "\u041F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u043E",
++    goLanDeviceOffline: "\u041D\u0435\u0442 \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u044F",
++    goLanRevoke: "\u041E\u0442\u043E\u0437\u0432\u0430\u0442\u044C",
++    goLanRevokeAria: "\u041E\u0442\u043E\u0437\u0432\u0430\u0442\u044C \u0434\u043E\u0441\u0442\u0443\u043F \u043F\u043E LAN \u0434\u043B\u044F {name}",
++    goLanActionFailed: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u044C \u0434\u043E\u0441\u0442\u0443\u043F \u043F\u043E LAN. \u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435 \u0445\u043E\u0441\u0442\u0430 \u0438 \u043F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u0435 \u043F\u043E\u043F\u044B\u0442\u043A\u0443.",
++    goLanPairFailed: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043E\u0437\u0434\u0430\u0442\u044C \u0441\u0441\u044B\u043B\u043A\u0443 \u0434\u043B\u044F \u0441\u043E\u043F\u0440\u044F\u0436\u0435\u043D\u0438\u044F. \u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435 LAN \u0438 \u043F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u0435 \u043F\u043E\u043F\u044B\u0442\u043A\u0443.",
+     downloadRemoteOriginal: "\u0421\u043A\u0430\u0447\u0430\u0442\u044C \u0438\u0441\u0445\u043E\u0434\u043D\u044B\u0439 \u0444\u0430\u0439\u043B \u0441 \u0443\u0434\u0430\u043B\u0451\u043D\u043D\u043E\u0433\u043E \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430",
+     downloadRemoteOriginalFailed: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043A\u0430\u0447\u0430\u0442\u044C \u0438\u0441\u0445\u043E\u0434\u043D\u044B\u0439 \u0444\u0430\u0439\u043B.",
+     uploadTooLarge: "\u0424\u0430\u0439\u043B \u043F\u0440\u0435\u0432\u044B\u0448\u0430\u0435\u0442 \u0442\u0435\u043A\u0443\u0449\u0438\u0439 \u043B\u0438\u043C\u0438\u0442 \u0437\u0430\u0433\u0440\u0443\u0437\u043A\u0438 ({size}).",
+@@ -3316,6 +3439,47 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
+     modelShareClearDraft: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C \u0444\u043E\u0440\u043C\u0443",
+     modelShareBorrowStatusHostDisabled: "\u0423\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u043E \u043D\u0435 \u0434\u0435\u043B\u0438\u0442\u0441\u044F \u043C\u043E\u0434\u0435\u043B\u044F\u043C\u0438. \u041F\u043E\u043F\u0440\u043E\u0441\u0438\u0442\u0435 \u0432\u043B\u0430\u0434\u0435\u043B\u044C\u0446\u0430 \u0432\u043A\u043B\u044E\u0447\u0438\u0442\u044C \u0443\u0434\u0430\u043B\u0451\u043D\u043D\u043E\u0435 \u0443\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u0435 \u0438 \u043E\u0431\u0449\u0438\u0439 \u0434\u043E\u0441\u0442\u0443\u043F \u043A \u043C\u043E\u0434\u0435\u043B\u044F\u043C, \u0434\u043E\u0431\u0430\u0432\u0438\u0442\u044C \u043C\u043E\u0434\u0435\u043B\u044C, \u0437\u0430\u0442\u0435\u043C \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u0435 \u0441\u043F\u0438\u0441\u043E\u043A."
+   }, uk = {
++    goLanTitle: "\u041F\u0440\u044F\u043C\u0435 LAN-\u043F\u0456\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u043D\u044F",
++    goLanStorageFailed: "Не вдалося зберегти доступ через LAN. Після перезапуску можуть повернутися старі дозволи. Перевірте локальне сховище.",
++    goLanHostDisabled: "Спочатку дозвольте дистанційне керування цим комп’ютером.",
++    goLanChoose: "Виберіть довірену мережу телефона",
++    goLanPortBusy: "Порт зайнятий. Звільніть його й увімкніть доступ через LAN знову.",
++    goLanHowTo: "У тій самій мережі вставте приватне посилання в DSH Go та підключіть комп’ютер. Для резервного каналу не виходьте з Remote.",
++    goLanHint: "\u0414\u043E\u0437\u0432\u043E\u043B\u044C\u0442\u0435 \u0437\u0430\u0441\u0442\u043E\u0441\u0443\u043D\u043A\u0443 Go \u0443 \u0442\u0456\u0439 \u0441\u0430\u043C\u0456\u0439 \u043C\u0435\u0440\u0435\u0436\u0456 Wi-Fi \u0430\u0431\u043E LAN \u043F\u0456\u0434\u043A\u043B\u044E\u0447\u0430\u0442\u0438\u0441\u044F \u043D\u0430\u043F\u0440\u044F\u043C\u0443 \u0434\u043E \u0446\u044C\u043E\u0433\u043E \u043A\u043E\u043C\u043F\u2019\u044E\u0442\u0435\u0440\u0430. \u041D\u0430\u044F\u0432\u043D\u0438\u0439 \u0440\u0435\u043B\u0435\u0439 Remote \u0437\u0430\u043B\u0438\u0448\u0430\u0454\u0442\u044C\u0441\u044F \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u0438\u043C.",
++    goLanLoading: "\u041F\u0435\u0440\u0435\u0432\u0456\u0440\u043A\u0430 \u0434\u043E\u0441\u0442\u0443\u043F\u0443 \u0447\u0435\u0440\u0435\u0437 LAN\u2026",
++    goLanLoadFailed: "\u041D\u0435 \u0432\u0434\u0430\u043B\u043E\u0441\u044F \u043F\u0440\u043E\u0447\u0438\u0442\u0430\u0442\u0438 \u0441\u0442\u0430\u043D LAN.",
++    goLanRetry: "\u0421\u043F\u0440\u043E\u0431\u0443\u0432\u0430\u0442\u0438 \u0449\u0435 \u0440\u0430\u0437",
++    goLanOff: "\u0414\u043E\u0441\u0442\u0443\u043F \u0447\u0435\u0440\u0435\u0437 LAN \u0432\u0438\u043C\u043A\u043D\u0435\u043D\u043E",
++    goLanDirect: "\u041F\u0440\u044F\u043C\u0435 \u043F\u0456\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u043D\u044F \u0430\u043A\u0442\u0438\u0432\u043D\u0435",
++    goLanListening: "\u041B\u0438\u0448\u0435 \u043E\u0447\u0456\u043A\u0443\u0432\u0430\u043D\u043D\u044F \u2014 \u043F\u0456\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u0445 \u043F\u0440\u0438\u0441\u0442\u0440\u043E\u0457\u0432 \u043D\u0435\u043C\u0430\u0454",
++    goLanNotListening: "\u0410\u0434\u0440\u0435\u0441\u0430 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u043D\u0430",
++    goLanSelectInterface: "\u0406\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441 \u043F\u0440\u0438\u0432\u0430\u0442\u043D\u043E\u0457 \u043C\u0435\u0440\u0435\u0436\u0456",
++    goLanNoInterfaces: "\u041D\u0430 \u0446\u044C\u043E\u043C\u0443 \u043A\u043E\u043C\u043F\u2019\u044E\u0442\u0435\u0440\u0456 \u043D\u0435\u043C\u0430\u0454 \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u043E\u0433\u043E \u043F\u0440\u0438\u0432\u0430\u0442\u043D\u043E\u0433\u043E \u0456\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441\u0443 IPv4.",
++    goLanInterfaceLocked: "\u0429\u043E\u0431 \u0437\u043C\u0456\u043D\u0438\u0442\u0438 \u0456\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441, \u0432\u0438\u043C\u043A\u043D\u0456\u0442\u044C \u0434\u043E\u0441\u0442\u0443\u043F \u0447\u0435\u0440\u0435\u0437 LAN.",
++    goLanEnable: "\u0423\u0432\u0456\u043C\u043A\u043D\u0443\u0442\u0438 \u0434\u043E\u0441\u0442\u0443\u043F \u0447\u0435\u0440\u0435\u0437 LAN",
++    goLanDisable: "\u0412\u0438\u043C\u043A\u043D\u0443\u0442\u0438 \u0434\u043E\u0441\u0442\u0443\u043F \u0447\u0435\u0440\u0435\u0437 LAN",
++    goLanEndpoint: "\u041F\u0440\u043E\u0441\u043B\u0443\u0445\u043E\u0432\u0443\u0432\u0430\u043D\u043D\u044F \u043D\u0430 {address}:{port}",
++    goLanNotListeningHint: "\u0412\u0438\u0431\u0440\u0430\u043D\u0430 \u0430\u0434\u0440\u0435\u0441\u0430 \u043C\u043E\u0433\u043B\u0430 \u0437\u043D\u0438\u043A\u043D\u0443\u0442\u0438 \u0430\u0431\u043E \u043F\u043E\u0440\u0442 \u0437\u0430\u0439\u043D\u044F\u0442\u0438\u0439. \u0412\u0438\u043C\u043A\u043D\u0456\u0442\u044C \u0456 \u0437\u043D\u043E\u0432\u0443 \u0443\u0432\u0456\u043C\u043A\u043D\u0456\u0442\u044C \u0434\u043E\u0441\u0442\u0443\u043F \u0447\u0435\u0440\u0435\u0437 LAN \u0430\u0431\u043E \u0432\u0438\u0431\u0435\u0440\u0456\u0442\u044C \u0456\u043D\u0448\u0438\u0439 \u043F\u0440\u0438\u0432\u0430\u0442\u043D\u0438\u0439 \u0456\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441.",
++    goLanSeparateAuth: "\u0410\u0432\u0442\u043E\u0440\u0438\u0437\u0430\u0446\u0456\u044F LAN-\u043F\u0440\u0438\u0441\u0442\u0440\u043E\u0457\u0432 \u043D\u0435 \u0437\u0430\u043B\u0435\u0436\u0438\u0442\u044C \u0432\u0456\u0434 \u0432\u0445\u043E\u0434\u0443 \u0432 \u0430\u043A\u0430\u0443\u043D\u0442 Remote. \u0412\u0438\u043C\u043A\u043D\u0435\u043D\u043D\u044F LAN \u0430\u0431\u043E \u0432\u0456\u0434\u043A\u043B\u0438\u043A\u0430\u043D\u043D\u044F \u043F\u0440\u0438\u0441\u0442\u0440\u043E\u044E \u0442\u0443\u0442 \u043D\u0435 \u0437\u043C\u0456\u043D\u044E\u0454 \u0432\u0430\u0448 \u0430\u043A\u0430\u0443\u043D\u0442 Remote.",
++    goLanPairHeading: "\u041E\u0434\u043D\u043E\u0440\u0430\u0437\u043E\u0432\u0435 \u043F\u043E\u0441\u0438\u043B\u0430\u043D\u043D\u044F \u0434\u043B\u044F \u0441\u043F\u043E\u043B\u0443\u0447\u0435\u043D\u043D\u044F",
++    goLanPairHint: "\u041F\u043E\u0441\u0438\u043B\u0430\u043D\u043D\u044F \u0441\u0442\u0432\u043E\u0440\u044E\u0454\u0442\u044C\u0441\u044F \u043B\u0438\u0448\u0435 \u043F\u0456\u0441\u043B\u044F \u043D\u0430\u0442\u0438\u0441\u043A\u0430\u043D\u043D\u044F \u043A\u043D\u043E\u043F\u043A\u0438. \u0412\u043E\u043D\u043E \u0434\u0456\u0454 5 \u0445\u0432\u0438\u043B\u0438\u043D \u0456 \u043C\u043E\u0436\u0435 \u0431\u0443\u0442\u0438 \u0432\u0438\u043A\u043E\u0440\u0438\u0441\u0442\u0430\u043D\u0435 \u043B\u0438\u0448\u0435 \u043E\u0434\u0438\u043D \u0440\u0430\u0437.",
++    goLanGenerateLink: "\u0421\u0442\u0432\u043E\u0440\u0438\u0442\u0438 \u043F\u043E\u0441\u0438\u043B\u0430\u043D\u043D\u044F \u043D\u0430 5 \u0445\u0432\u0438\u043B\u0438\u043D",
++    goLanLinkLabel: "\u041F\u043E\u0441\u0438\u043B\u0430\u043D\u043D\u044F \u0434\u043B\u044F \u0441\u043F\u043E\u043B\u0443\u0447\u0435\u043D\u043D\u044F LAN",
++    goLanCopyLink: "\u041A\u043E\u043F\u0456\u044E\u0432\u0430\u0442\u0438 \u043F\u043E\u0441\u0438\u043B\u0430\u043D\u043D\u044F",
++    goLanCopied: "\u0421\u043A\u043E\u043F\u0456\u0439\u043E\u0432\u0430\u043D\u043E",
++    goLanCopyFailed: "\u0411\u0443\u0444\u0435\u0440 \u043E\u0431\u043C\u0456\u043D\u0443 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u043D\u0438\u0439. \u0412\u0438\u0434\u0456\u043B\u0456\u0442\u044C \u043F\u043E\u0441\u0438\u043B\u0430\u043D\u043D\u044F \u0439 \u0441\u043A\u043E\u043F\u0456\u044E\u0439\u0442\u0435 \u0439\u043E\u0433\u043E \u0432\u0440\u0443\u0447\u043D\u0443.",
++    goLanCancelLink: "\u0421\u043A\u0430\u0441\u0443\u0432\u0430\u0442\u0438 \u043F\u043E\u0441\u0438\u043B\u0430\u043D\u043D\u044F",
++    goLanLinkExpiresIn: "\u041F\u043E\u0441\u0438\u043B\u0430\u043D\u043D\u044F \u0434\u0456\u0454 \u0449\u0435 {time}",
++    goLanInvitePending: "\u041F\u043E\u0441\u0438\u043B\u0430\u043D\u043D\u044F \u0434\u043B\u044F \u0441\u043F\u043E\u043B\u0443\u0447\u0435\u043D\u043D\u044F \u0432\u0436\u0435 \u0430\u043A\u0442\u0438\u0432\u043D\u0435, \u0442\u0435\u0440\u043C\u0456\u043D \u0434\u0456\u0457 \u0441\u043F\u043B\u0438\u0432\u0430\u0454 \u0447\u0435\u0440\u0435\u0437 {time}. \u0417 \u043C\u0456\u0440\u043A\u0443\u0432\u0430\u043D\u044C \u0431\u0435\u0437\u043F\u0435\u043A\u0438 \u0441\u0442\u0430\u0440\u0435 \u043F\u043E\u0441\u0438\u043B\u0430\u043D\u043D\u044F \u043D\u0435 \u043F\u043E\u043A\u0430\u0437\u0443\u0454\u0442\u044C\u0441\u044F; \u0441\u043A\u0430\u0441\u0443\u0439\u0442\u0435 \u0439\u043E\u0433\u043E, \u0449\u043E\u0431 \u0441\u0442\u0432\u043E\u0440\u0438\u0442\u0438 \u043D\u043E\u0432\u0435.",
++    goLanDevices: "\u0410\u0432\u0442\u043E\u0440\u0438\u0437\u043E\u0432\u0430\u043D\u0456 LAN-\u043F\u0440\u0438\u0441\u0442\u0440\u043E\u0457",
++    goLanNoDevices: "\u0416\u043E\u0434\u0435\u043D \u043F\u0440\u0438\u0441\u0442\u0440\u0456\u0439 \u0449\u0435 \u043D\u0435 \u0430\u0432\u0442\u043E\u0440\u0438\u0437\u043E\u0432\u0430\u043D\u043E \u0434\u043B\u044F \u0434\u043E\u0441\u0442\u0443\u043F\u0443 \u0447\u0435\u0440\u0435\u0437 LAN.",
++    goLanUnknownDevice: "\u041D\u0435\u0432\u0456\u0434\u043E\u043C\u0438\u0439 \u043F\u0440\u0438\u0441\u0442\u0440\u0456\u0439",
++    goLanDeviceConnected: "\u041F\u0456\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u043E",
++    goLanDeviceOffline: "\u041D\u0435\u043C\u0430\u0454 \u043F\u0456\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u043D\u044F",
++    goLanRevoke: "\u0412\u0456\u0434\u043A\u043B\u0438\u043A\u0430\u0442\u0438",
++    goLanRevokeAria: "\u0412\u0456\u0434\u043A\u043B\u0438\u043A\u0430\u0442\u0438 \u0434\u043E\u0441\u0442\u0443\u043F \u0447\u0435\u0440\u0435\u0437 LAN \u0434\u043B\u044F {name}",
++    goLanActionFailed: "\u041D\u0435 \u0432\u0434\u0430\u043B\u043E\u0441\u044F \u043E\u043D\u043E\u0432\u0438\u0442\u0438 \u0434\u043E\u0441\u0442\u0443\u043F \u0447\u0435\u0440\u0435\u0437 LAN. \u041F\u0435\u0440\u0435\u0432\u0456\u0440\u0442\u0435 \u0441\u0442\u0430\u043D \u0445\u043E\u0441\u0442\u0430 \u0439 \u0441\u043F\u0440\u043E\u0431\u0443\u0439\u0442\u0435 \u0449\u0435 \u0440\u0430\u0437.",
++    goLanPairFailed: "\u041D\u0435 \u0432\u0434\u0430\u043B\u043E\u0441\u044F \u0441\u0442\u0432\u043E\u0440\u0438\u0442\u0438 \u043F\u043E\u0441\u0438\u043B\u0430\u043D\u043D\u044F \u0434\u043B\u044F \u0441\u043F\u043E\u043B\u0443\u0447\u0435\u043D\u043D\u044F. \u041F\u0435\u0440\u0435\u0432\u0456\u0440\u0442\u0435 \u0441\u0442\u0430\u043D LAN \u0456 \u0441\u043F\u0440\u043E\u0431\u0443\u0439\u0442\u0435 \u0449\u0435 \u0440\u0430\u0437.",
+     downloadRemoteOriginal: "\u0417\u0430\u0432\u0430\u043D\u0442\u0430\u0436\u0438\u0442\u0438 \u043E\u0440\u0438\u0433\u0456\u043D\u0430\u043B \u0456\u0437 \u0432\u0456\u0434\u0434\u0430\u043B\u0435\u043D\u043E\u0433\u043E \u043F\u0440\u0438\u0441\u0442\u0440\u043E\u044E",
+     downloadRemoteOriginalFailed: "\u041D\u0435 \u0432\u0434\u0430\u043B\u043E\u0441\u044F \u0437\u0430\u0432\u0430\u043D\u0442\u0430\u0436\u0438\u0442\u0438 \u043E\u0440\u0438\u0433\u0456\u043D\u0430\u043B.",
+     uploadTooLarge: "\u0424\u0430\u0439\u043B \u043F\u0435\u0440\u0435\u0432\u0438\u0449\u0443\u0454 \u043F\u043E\u0442\u043E\u0447\u043D\u0438\u0439 \u043B\u0456\u043C\u0456\u0442 \u0437\u0430\u0432\u0430\u043D\u0442\u0430\u0436\u0435\u043D\u043D\u044F ({size}).",
+@@ -4994,6 +5158,327 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
+       strokeLinejoin: "round"
+     }));
+   }
++  function createLanSection(React) {
++    function isMissingLanRoute(reason) {
++      let text = String(reason?.message ?? reason ?? "");
++      return (text.includes("goLan.") || text.includes("lan.")) && (text.endsWith(": HTTP 404") || text.endsWith(": HTTP 405"));
++    }
++    function applyLanView(previous, next, acceptLink, clearPairing) {
++      let incoming = next ?? {};
++      let pairing;
++      if (!clearPairing) {
++        let previousLink = previous?.pairing?.link;
++        let incomingPairing = incoming.pairing;
++        if (incomingPairing != null) {
++          let expires = typeof incomingPairing.expires == "number" ? incomingPairing.expires : previous?.pairing?.expires;
++          let link = acceptLink && typeof incomingPairing.link == "string" && incomingPairing.link !== "" ? incomingPairing.link : previous?.pairing?.expires === expires ? previousLink : void 0;
++          if (expires !== void 0)
++            pairing = link !== void 0 ? { link, expires } : { expires };
++        }
++      }
++      return {
++        enabled: incoming.enabled === true,
++        listening: incoming.listening === true,
++        notice: incoming.error === "storage-failure" ? "goLanStorageFailed"
++          : incoming.error === "HOST_DISABLED" ? "goLanHostDisabled"
++          : incoming.error === "port-in-use" ? "goLanPortBusy"
++          : incoming.error === "pairing-failed" ? "goLanPairFailed"
++          : incoming.error === "LAN_UNAVAILABLE" || incoming.error === "identity-unavailable" ? "goLanLoadFailed"
++          : incoming.error && !(incoming.enabled && !incoming.listening) ? "goLanActionFailed" : void 0,
++        interfaces: Array.isArray(incoming.interfaces) ? incoming.interfaces.map((item) => ({
++          id: String(item.id),
++          label: String(item.label ?? item.id),
++          address: String(item.address ?? "")
++        })) : previous?.interfaces ?? [],
++        interfaceId: typeof incoming.interfaceId == "string" ? incoming.interfaceId : void 0,
++        address: typeof incoming.address == "string" ? incoming.address : void 0,
++        port: typeof incoming.port == "number" ? incoming.port : void 0,
++        devices: Array.isArray(incoming.devices) ? incoming.devices.map((item) => ({
++          id: String(item.id),
++          name: item.name ?? "",
++          connected: item.connected === true
++        })) : previous?.devices ?? [],
++        pairing
++      };
++    }
++    return function(props) {
++      let { control, t, available = true } = props;
++      let [view, setView] = React.useState(void 0);
++      let [hidden, setHidden] = React.useState(false);
++      let [selectedId, setSelectedId] = React.useState("");
++      let [busy, setBusy] = React.useState(false);
++      let [error, setError] = React.useState(void 0);
++      let [copyState, setCopyState] = React.useState("idle");
++      let [now, setNow] = React.useState(() => Date.now());
++      let mountedRef = React.useRef(true);
++      let viewRef = React.useRef(void 0);
++      let mutation = React.useRef(0);
++      viewRef.current = view;
++      let load = async () => {
++        if (!mountedRef.current) return;
++        let revision = ++mutation.current;
++        setBusy(true);
++        setError(void 0);
++        try {
++          let result = await control("goLan.status");
++          if (!mountedRef.current || revision !== mutation.current) return;
++          let usable = result?.enabled === true && result?.listening === true;
++          setView((current) => applyLanView(current, result, false, !usable));
++          setNow(Date.now());
++        } catch (reason) {
++          if (!mountedRef.current || revision !== mutation.current) return;
++          if (isMissingLanRoute(reason)) {
++            setHidden(true);
++            return;
++          }
++          setView(void 0);
++          setError("goLanLoadFailed");
++        } finally {
++          if (mountedRef.current && revision === mutation.current) setBusy(false);
++        }
++      };
++      React.useEffect(() => {
++        mountedRef.current = true;
++        load();
++        return () => {
++          mountedRef.current = false;
++        };
++      }, [control, t]);
++      let enabled = view?.enabled === true;
++      let listening = enabled && view?.listening === true;
++      let interfaces = Array.isArray(view?.interfaces) ? view.interfaces : [];
++      let devices = Array.isArray(view?.devices) ? view.devices : [];
++      let activePairing = enabled && listening && view?.pairing !== void 0 && view.pairing.expires > now ? view.pairing : void 0;
++      let link = typeof activePairing?.link == "string" ? activePairing.link : "";
++      let hasLink = link !== "";
++      let pending = activePairing !== void 0 && !hasLink;
++      let remainingSeconds = activePairing === void 0 ? 0 : Math.max(0, Math.ceil((activePairing.expires - now) / 1e3));
++      let clock = String(Math.floor(remainingSeconds / 60)).padStart(2, "0") + ":" + String(remainingSeconds % 60).padStart(2, "0");
++      React.useEffect(() => {
++        if (!enabled || busy || hidden) return;
++        let pendingRead = false, stale = false;
++        let timer = setInterval(async () => {
++          if (pendingRead || globalThis.document?.hidden) return;
++          let revision = mutation.current;
++          pendingRead = true;
++          try {
++            let result = await control("goLan.status");
++            if (stale || mutation.current !== revision) return;
++            setView(current => applyLanView(current, result, false, !result?.listening));
++            setNow(Date.now());
++            setError(prior => prior === "goLanLoadFailed" ? void 0 : prior);
++          } catch {
++            if (!stale && mutation.current === revision) {
++              setView(void 0);
++              setError("goLanLoadFailed");
++            }
++          } finally { pendingRead = false; }
++        }, activePairing ? 2000 : 5000);
++        return () => { stale = true; clearInterval(timer); };
++      }, [control, enabled, busy, hidden, activePairing?.expires]);
++      React.useEffect(() => {
++        if (view?.pairing === void 0 || !enabled) return;
++        let timer = setInterval(() => setNow(Date.now()), 1e3);
++        return () => clearInterval(timer);
++      }, [view?.pairing?.expires, enabled]);
++      React.useEffect(() => {
++        if (view?.pairing === void 0 || view.pairing.expires > now) return;
++        let timer = setTimeout(() => {
++          setNow(Date.now());
++          setView((current) => {
++            if (current === void 0 || current.pairing === void 0 || current.pairing.expires > Date.now()) return current;
++            return { ...current, pairing: void 0 };
++          });
++          setCopyState("idle");
++        }, 0);
++        return () => clearTimeout(timer);
++      }, [view?.pairing?.expires, now]);
++      let readOnly = !available || busy;
++      let run = async (action, args) => {
++        if (busy || !available) return;
++        ++mutation.current;
++        setBusy(true);
++        setError(void 0);
++        try {
++          let result = args === void 0 ? await control("goLan." + action) : await control("goLan." + action, args);
++          if (!mountedRef.current) return;
++          if (action === "pair") {
++            let incoming = result?.pairing;
++            let valid = incoming !== void 0 && incoming !== null && typeof incoming.link == "string" && incoming.link !== "" && typeof incoming.expires == "number" && incoming.expires > Date.now() && result?.enabled === true && result?.listening === true;
++            if (!valid) {
++              setView((current) => current === void 0 ? current : { ...applyLanView(current, result, false, true), pairing: void 0 });
++              setError("goLanPairFailed");
++              return;
++            }
++            setCopyState("idle");
++          }
++          let clearPairing = action === "cancel" || result?.enabled !== true || result?.listening !== true;
++          setView((current) => applyLanView(current, result, action === "pair", clearPairing));
++          setNow(Date.now());
++          if (action === "cancel" || action === "disable") setCopyState("idle");
++        } catch (reason) {
++          if (!mountedRef.current) return;
++          setError(action === "pair" ? "goLanPairFailed" : "goLanActionFailed");
++        } finally {
++          if (mountedRef.current) setBusy(false);
++        }
++      };
++      let copyLink = async () => {
++        if (!hasLink) return;
++        let clipboard = typeof navigator !== "undefined" ? navigator.clipboard : void 0;
++        if (clipboard === void 0 || typeof clipboard.writeText != "function") {
++          setCopyState("failed");
++          return;
++        }
++        try {
++          await clipboard.writeText(link);
++          if (!mountedRef.current) return;
++          if (viewRef.current?.pairing?.link === link) setCopyState("copied");
++        } catch (reason) {
++          if (!mountedRef.current) return;
++          if (viewRef.current?.pairing?.link === link) setCopyState("failed");
++        }
++      };
++      if (hidden) return null;
++      let h = React.createElement;
++      let knownIds = interfaces.map((item) => item.id);
++      let preferred = enabled ? view.interfaceId : selectedId || view?.interfaceId;
++      let effectiveSelected = knownIds.includes(preferred) ? preferred : "";
++      let healthy = listening && typeof view?.address == "string" && typeof view?.port == "number";
++      let connected = devices.some((device) => device.connected);
++      let statusKey = !enabled ? "goLanOff" : healthy ? connected ? "goLanDirect" : "goLanListening" : "goLanNotListening";
++      let statusClass = "dshRemoteLanState" + (!enabled ? "" : healthy ? " isOn" : " isWarn");
++      let statusNode = view === void 0 ? (error === void 0 ? h("span", { className: "dshRemoteLanState" }, t("goLanLoading")) : null) : h("span", { className: statusClass, "data-lan-status": statusKey.replace("goLan", "").toLowerCase() }, t(statusKey));
++      let chevron = Chevron(React);
++      let summary = h("summary", { className: "dshRemoteAcpSummary dshRemoteLanHeading" },
++        h("div", { className: "dshRemoteAcpSummaryText" },
++          h("strong", null, t("goLanTitle")),
++          h("p", { className: "dshRemoteAcpHint" }, t("goLanHint"))
++        ),
++        h("span", { className: "dshRemoteAcpSummaryMeta" }, statusNode, chevron)
++      );
++      let body;
++      if (view === void 0) {
++        body = error === void 0
++          ? h("p", { className: "dshRemoteLanHint" }, t("goLanLoading"))
++          : h("div", { className: "dshRemoteLanBlock" },
++              h("p", { className: "dshRemoteLanError", role: "alert" }, t(error)),
++              h("div", { className: "dshRemoteLanActions" },
++                h("button", { type: "button", className: "dshRemoteLanButton", disabled: busy, onClick: () => load() }, t("goLanRetry"))
++              )
++            );
++      } else {
++        let hint = enabled
++          ? healthy
++            ? h("p", { className: "dshRemoteLanHint dshRemoteLanEndpoint" }, t("goLanEndpoint", { address: view.address, port: view.port }))
++            : h("p", { className: "dshRemoteLanHint" }, t("goLanNotListeningHint"))
++          : null;
++        let interfaceNote = enabled ? h("p", { className: "dshRemoteLanHint" }, t("goLanInterfaceLocked")) : null;
++        let controls = h("div", { className: "dshRemoteLanBlock" },
++          h("div", { className: "dshRemoteLanControls" },
++            h("label", { className: "dshRemoteLanField" },
++              h("span", null, t("goLanSelectInterface")),
++              h("select", {
++                value: effectiveSelected,
++                disabled: readOnly || enabled || interfaces.length === 0,
++                "aria-label": t("goLanSelectInterface"),
++                onChange: (event) => setSelectedId(event.target.value)
++              }, interfaces.length === 0
++                ? h("option", { value: "" }, t("goLanNoInterfaces"))
++                : [h("option", { key: "", value: "", disabled: true }, t(enabled ? "goLanNotListening" : "goLanChoose")),
++                   ...interfaces.map((item) => h("option", { key: item.id, value: item.id }, item.label + " \xB7 " + item.address))])
++            ),
++            h("div", { className: "dshRemoteLanActions" },
++              enabled
++                ? h("button", { type: "button", className: "dshRemoteLanButton isDanger", disabled: readOnly, onClick: () => run("disable") }, t("goLanDisable"))
++                : h("button", { type: "button", className: "dshRemoteLanButton isPrimary", disabled: readOnly || effectiveSelected === "", onClick: () => run("enable", { interfaceId: effectiveSelected }) }, t("goLanEnable"))
++            )
++          ),
++          view.notice === "goLanPortBusy" ? null : hint,
++          interfaceNote,
++          h("p", { className: "dshRemoteLanNote" }, t("goLanSeparateAuth"))
++        );
++        let pairing = null;
++        if (enabled && healthy) {
++          let pairActions;
++          if (hasLink) {
++            pairActions = [
++              h("div", { key: "link", className: "dshRemoteLanLinkField" },
++                h("label", { className: "dshRemoteLanLinkLabel" }, t("goLanLinkLabel")),
++                h("input", {
++                  type: "text",
++                  readOnly: true,
++                  value: link,
++                  spellCheck: false,
++                  autoComplete: "off",
++                  "aria-label": t("goLanLinkLabel"),
++                  onFocus: (event) => {
++                    if (typeof event?.target?.select == "function") event.target.select();
++                  }
++                })
++              ),
++              h("div", { key: "actions", className: "dshRemoteLanActions" },
++                h("button", { type: "button", className: "dshRemoteLanButton isPrimary", onClick: () => copyLink() }, copyState === "copied" ? t("goLanCopied") : t("goLanCopyLink")),
++                h("button", { type: "button", className: "dshRemoteLanButton", disabled: readOnly, onClick: () => run("cancel") }, t("goLanCancelLink")),
++                h("span", { className: "dshRemoteLanCountdown dshRemoteLanExpiry", "aria-live": "off" }, t("goLanLinkExpiresIn", { time: clock }))
++              ),
++              copyState === "failed" ? h("p", { key: "copy-failed", className: "dshRemoteLanCopyFailed", role: "status" }, t("goLanCopyFailed")) : null
++            ];
++          } else if (pending) {
++            pairActions = [
++              h("p", { key: "pending", className: "dshRemoteLanPending", "aria-live": "off" }, t("goLanInvitePending", { time: clock })),
++              h("div", { key: "actions", className: "dshRemoteLanActions" },
++                h("button", { type: "button", className: "dshRemoteLanButton", disabled: readOnly, onClick: () => run("cancel") }, t("goLanCancelLink"))
++              )
++            ];
++          } else {
++            pairActions = [
++              h("div", { key: "actions", className: "dshRemoteLanActions" },
++                h("button", { type: "button", className: "dshRemoteLanButton isPrimary", disabled: readOnly, onClick: () => run("pair") }, t("goLanGenerateLink"))
++              )
++            ];
++          }
++          pairing = h("div", { className: "dshRemoteLanBlock" },
++            h("h4", { className: "dshRemoteLanBlockTitle" }, t("goLanPairHeading")),
++            h("p", { className: "dshRemoteLanHint" }, t("goLanPairHint")),
++            h("p", { className: "dshRemoteLanHint" }, t("goLanHowTo")),
++            ...pairActions
++          );
++        }
++        let deviceItems = devices.map((device) => {
++          let displayName = typeof device.name == "string" && device.name !== "" ? device.name : t("goLanUnknownDevice");
++          if (devices.some(other => other.id !== device.id && other.name === device.name)) displayName += " · " + device.id.slice(-6);
++          return h("li", { key: device.id, className: "dshRemoteLanDevice" },
++            h("span", { className: "dshRemoteLanDeviceName" }, displayName),
++            h("span", { className: "dshRemoteLanPresence" + (device.connected ? " isOnline" : "") }, t(device.connected ? "goLanDeviceConnected" : "goLanDeviceOffline")),
++            h("button", {
++              type: "button",
++              className: "dshRemoteLanButton isDanger",
++              disabled: readOnly,
++              "aria-label": t("goLanRevokeAria", { name: displayName }),
++              onClick: () => run("revoke", { id: device.id })
++            }, t("goLanRevoke"))
++          );
++        });
++        let deviceBlock = h("div", { className: "dshRemoteLanBlock" },
++          h("h4", { className: "dshRemoteLanBlockTitle" }, t("goLanDevices")),
++          devices.length === 0
++            ? h("p", { className: "dshRemoteLanHint" }, t("goLanNoDevices"))
++            : h("ul", { className: "dshRemoteLanDevices", "aria-label": t("goLanDevices") }, ...deviceItems)
++        );
++        body = [
++          !(view.notice || error) ? null : h("p", { key: "error", className: "dshRemoteLanError", role: "alert" }, t(view.notice === "goLanStorageFailed" ? view.notice : error ?? view.notice)),
++          view.notice || error || !interfaces.length ? h("button", { key: "retry", type: "button", className: "dshRemoteLanButton", disabled: busy, onClick: load }, t("goLanRetry")) : null,
++          controls,
++          pairing,
++          deviceBlock
++        ];
++      }
++      return h("details", { className: "dshRemoteAuthorizationSetting dshRemoteAcpSetting dshRemoteLanSetting", onToggle: event => {
++        if (event.currentTarget.open && !busy) load();
++      } }, summary, h("div", { className: "dshRemoteLanBody" }, ...(Array.isArray(body) ? body : [body])));
++    };
++  }
+   function createModelSharingSection(React, portal) {
+     return function(props) {
+       let { control, t, available = !0 } = props, [view, setView] = React.useState(void 0), [draftRows, setDraftRows] = React.useState([]), nextDraftId = React.useRef(0), [borrowingOpen, setBorrowingOpen] = React.useState(!1), [detailHostId, setDetailHostId] = React.useState(void 0), [connections, setConnections] = React.useState({}), detailPanel = React.useRef(null), detailTrigger = React.useRef(null), [networkError, setNetworkError] = React.useState(void 0), [busy, setBusy] = React.useState(!1), [error, setError] = React.useState(void 0), [concurrencyDraft, setConcurrencyDraft] = React.useState(void 0), [nameDrafts, setNameDrafts] = React.useState({}), viewRef = React.useRef(void 0), queueRef = React.useRef(Promise.resolve()), applyView = (next) => {
+@@ -5553,7 +6038,7 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
+     copilot: { name: "Copilot", implementation: "GitHub Copilot CLI (copilot --acp)" }
+   }, BUILTIN_ACP_SCAN_ONLY = /* @__PURE__ */ new Set(["cursor", "antigravity", "hermes"]);
+   function createRemotePluginOptions(React, portal) {
+-    let HiveRoomList = createHiveRoomList(React), ServerNotice = createServerNotice(React), HostPairingPanel = createHostPairingPanel(React), ModelSharingSection = createModelSharingSection(React, portal);
++    let HiveRoomList = createHiveRoomList(React), ServerNotice = createServerNotice(React), HostPairingPanel = createHostPairingPanel(React), ModelSharingSection = createModelSharingSection(React, portal), LanSection = createLanSection(React);
+     function RemotePluginOptions(props) {
+       let { t } = props, subscribeStatus = typeof props.statusFeed?.subscribe == "function" ? props.statusFeed.subscribe : () => () => {
+       }, getStatusSnapshot = typeof props.statusFeed?.getSnapshot == "function" ? props.statusFeed.getSnapshot : () => {
+@@ -6950,6 +7435,11 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
+               t,
+               available: writable
+             }),
++            React.createElement(LanSection, {
++              control: props.control,
++              t,
++              available: writable
++            }),
+             React.createElement(
+               "div",
+               { className: "dshRemoteConnection", "aria-live": "polite" },
+@@ -7032,6 +7522,11 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
+               t,
+               available: writable
+             }),
++            React.createElement(LanSection, {
++              control: props.control,
++              t,
++              available: writable
++            }),
+             resetIdentitySetting,
+             React.createElement(
+               "div",
+@@ -7843,6 +8338,50 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
+       .dshRemoteModelShareRow input { grid-column: 1 / -1; grid-row: 2; }
+       .dshRemoteModelShareRow button { grid-column: 2; grid-row: 1; }
+     }`,
++      `.dshRemoteLanSetting { container-type: inline-size; }
++      .dshRemoteLanHeading > .dshRemoteAcpSummaryMeta { justify-self: end; gap: 8px; }
++      .dshRemoteLanSetting .dshRemoteAcpSummaryText p { margin: 2px 0 0; color: var(--dsw-alias-label-tertiary); font-size: 12px; line-height: 1.45; }
++      .dshRemoteLanState { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 999px; background: var(--dsw-alias-bg-layer-3, transparent); color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 1.5; white-space: nowrap; }
++      .dshRemoteLanState::before { content: ""; width: 6px; height: 6px; flex: 0 0 auto; border-radius: 50%; background: currentColor; opacity: .6; }
++      .dshRemoteLanState.isOn { color: var(--dsw-alias-state-success-primary); }
++      .dshRemoteLanState.isWarn { color: var(--dsw-alias-state-error-primary); }
++      .dshRemoteLanBody { display: grid; gap: 12px; min-width: 0; margin-top: 10px; padding: 12px 14px; border: .5px solid var(--dsw-alias-border-l2, transparent); border-radius: var(--dsw-radius-lg, 10px); background: var(--dsw-alias-bg-layer-2, transparent); color: var(--dsw-alias-label-primary); font-size: 13px; line-height: 1.45; }
++      .dshRemoteLanBlock { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
++      .dshRemoteLanBlock + .dshRemoteLanBlock { padding-top: 12px; border-top: .5px solid var(--dsw-alias-border-l2, transparent); }
++      .dshRemoteLanControls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; }
++      .dshRemoteLanField { display: flex; flex: 1 1 220px; flex-direction: column; gap: 4px; min-width: 0; }
++      .dshRemoteLanField > span { color: var(--dsw-alias-label-secondary); font-size: 12px; }
++      .dshRemoteLanSetting select { box-sizing: border-box; width: 100%; height: 32px; margin: 0; padding: 0 8px; border: .5px solid var(--dsw-alias-border-l4, var(--dsw-alias-border-l2, transparent)); border-radius: var(--dsw-radius-md, 7px); background: var(--dsw-alias-bg-layer-3, transparent); color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; }
++      .dshRemoteLanSetting select:disabled { opacity: .5; }
++      .dshRemoteLanActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
++      .dshRemoteLanButton { appearance: none; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 12px; border: .5px solid var(--dsw-alias-border-l4, var(--dsw-alias-border-l2, transparent)); border-radius: var(--dsw-radius-md, 7px); background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; line-height: 1.2; white-space: nowrap; cursor: pointer; }
++      .dshRemoteLanButton:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover, rgba(128, 128, 128, .12)); }
++      .dshRemoteLanButton.isPrimary { border-color: transparent; background: var(--dsw-alias-label-primary); color: var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-layer-1, #fff)); }
++      .dshRemoteLanButton.isPrimary:hover:not(:disabled) { background: var(--dsw-alias-label-primary); opacity: .86; }
++      .dshRemoteLanButton.isDanger { color: var(--dsw-alias-state-error-primary); }
++      .dshRemoteLanSetting button:disabled { opacity: .45; cursor: default; }
++      .dshRemoteLanSetting :is(button, select, input):focus-visible { outline: 2px solid var(--dsw-alias-brand-primary, var(--dsw-alias-label-primary)); outline-offset: 2px; }
++      .dshRemoteLanBlockTitle { margin: 0; color: var(--dsw-alias-label-primary); font-size: 13px; font-weight: 500; line-height: 1.45; }
++      .dshRemoteLanHint, .dshRemoteLanNote, .dshRemoteLanPending, .dshRemoteLanCountdown { margin: 0; color: var(--dsw-alias-label-tertiary); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
++      .dshRemoteLanPending { color: var(--dsw-alias-label-secondary); }
++      .dshRemoteLanEndpoint { color: var(--dsw-alias-label-secondary); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
++      .dshRemoteLanError { margin: 0; color: var(--dsw-alias-state-error-primary); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
++      .dshRemoteLanLinkField { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
++      .dshRemoteLanLinkLabel { color: var(--dsw-alias-label-secondary); font-size: 12px; }
++      .dshRemoteLanLinkField input { box-sizing: border-box; width: 100%; height: 32px; margin: 0; padding: 0 10px; border: .5px solid var(--dsw-alias-border-l4, var(--dsw-alias-border-l2, transparent)); border-radius: var(--dsw-radius-md, 7px); background: var(--dsw-alias-bg-layer-3, transparent); color: var(--dsw-alias-label-primary); font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
++      .dshRemoteLanCopyFailed { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
++      .dshRemoteLanDevices { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; list-style: none; }
++      .dshRemoteLanDevice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 8px 0; min-width: 0; }
++      .dshRemoteLanDevice + .dshRemoteLanDevice { border-top: .5px solid var(--dsw-alias-border-l2, transparent); }
++      .dshRemoteLanDeviceName { flex: 1 1 120px; min-width: 0; overflow-wrap: anywhere; }
++      .dshRemoteLanPresence { display: inline-flex; align-items: center; gap: 6px; color: var(--dsw-alias-label-tertiary); font-size: 12px; white-space: nowrap; }
++      .dshRemoteLanPresence::before { content: ""; width: 6px; height: 6px; flex: 0 0 auto; border-radius: 50%; background: currentColor; opacity: .55; }
++      .dshRemoteLanPresence.isOnline { color: var(--dsw-alias-state-success-primary); }
++      @container (max-width: 460px) {
++        .dshRemoteLanControls { align-items: stretch; }
++        .dshRemoteLanField { flex-basis: 100%; }
++        .dshRemoteLanState { padding: 2px 6px; }
++      }`,
+       ".dshRemoteCancelWorkspace{min-height:36px;border:0;background:transparent;color:var(--dsw-alias-label-secondary);padding:6px 0;cursor:pointer}.dshRemoteCancelWorkspace:hover:not(:disabled){color:var(--dsw-alias-label-primary);text-decoration:underline}.dshRemoteCancelWorkspace:disabled{opacity:.5;cursor:default}",
+       '.dshRemoteConnectedMenu{position:relative;flex:0 0 auto;margin-right:4px}.dshRemoteConnectedCount{appearance:none;display:inline-flex;align-items:center;justify-content:center;height:22px;border:0;border-radius:999px;background:var(--dsw-alias-bg-module-platform);color:var(--dsw-alias-label-secondary);box-shadow:0 1px 2px rgba(0,0,0,.18),0 0 0 1px rgba(255,255,255,.04) inset;padding:0 10px;font:inherit;font-size:11px;font-weight:500;line-height:17px;white-space:nowrap;cursor:default}.dshRemoteConnectedCount.isOnline{color:var(--dsw-alias-state-success-primary)}.dshRemoteConnectedCount.isInteractive{cursor:pointer}.dshRemoteConnectedCount.isInteractive:hover{filter:brightness(1.08)}.dshRemoteConnectedCount:disabled{opacity:1;cursor:default}.dshRemoteConnectedCount:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}.dshRemoteConnectedPanel{position:absolute;top:calc(100% + 8px);right:0;z-index:4;width:min(320px,calc(100vw - 48px));max-height:min(280px,40vh);overflow:auto;border:1px solid var(--dsw-alias-border-l2);border-radius:12px;background:var(--dsw-alias-bg-layer-2);box-shadow:0 10px 28px rgba(0,0,0,.28);padding:10px 12px}.dshRemoteConnectedPanelTitle{display:block;margin:0 0 6px;color:var(--dsw-alias-label-primary);font-size:12px;font-weight:600}.dshRemoteClientList{display:flex;flex-direction:column}.dshRemoteClientRow{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--dsw-alias-border-l2)}.dshRemoteClientRow:last-child{border-bottom:0}.dshRemoteClientRow>span{min-width:0;display:flex;flex-direction:column;gap:2px}.dshRemoteClientRow strong{font-size:13px;font-weight:500}.dshRemoteClientRow small{color:var(--dsw-alias-label-secondary);font-size:11px}.dshRemoteClientOnline{display:inline-flex;align-items:center;gap:6px;color:var(--dsw-alias-state-success-primary)!important}.dshRemoteClientOnline::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}',
+       ".dshRemoteConnectedCount{height:auto;border-radius:0;background:transparent;box-shadow:none;padding:0 4px;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:3px}.dshRemoteConnectedCount.isInteractive:hover{filter:none;text-decoration-color:currentColor}.dshRemoteConnectedCount:focus-visible{outline-offset:3px;border-radius:3px}",
+diff --git a/dist/index.js b/dist/index.js
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -78080,7 +78080,7 @@ async function waitForRelayCapacity(socket, options = {}) {
+   let lastProgressAt = started;
+   let lowestBuffered = socket.bufferedAmount ?? 0;
+   while ((socket.bufferedAmount ?? 0) > highWaterBytes) {
+-    if (socket.readyState !== 1)
++    if (socket.readyState !== 1 || options.alive?.() === false)
+       throw new Error("Relay transport closed");
+     const currentBuffered = socket.bufferedAmount ?? 0;
+     const currentNow = now();
+@@ -78097,6 +78097,25 @@ async function waitForRelayCapacity(socket, options = {}) {
+     throw new Error("Relay transport closed");
+ }
+ var RelaySendPacer = class {
++  // One FIFO per host connection. A tunnel owns a cancellable lane, never the
++  // bucket itself: joining or reconnecting must not replenish the initial burst.
++  tail = Promise.resolve();
++  openLane() {
++    let closed = false;
++    return {
++      consume: (bytes, alive) => {
++        const grant = this.tail.then(() => this.consume(bytes, () => !closed && alive()));
++        this.tail = grant.catch(() => {});
++        return grant;
++      },
++      close: () => {
++        if (closed) return;
++        closed = true;
++        // Re-evaluate liveness immediately if the current grant is sleeping.
++        for (const wake of [...this.waiters]) wake();
++      }
++    };
++  }
+   burstBytes;
+   bytesPerSecond;
+   now;
+@@ -80632,6 +80651,8 @@ var SerialSend = class {
+       const item = { bytes: safeBytes, send, resolve: resolve13, reject };
+       if (priority === "high")
+         this.highQueue.push(item);
++      else if (priority === "opening")
++        this.normalQueue.splice(this.normalQueue[0]?.opening ? 1 : 0, 0, { ...item, opening: true });
+       else
+         this.normalQueue.push(item);
+       this.scheduleDrain();
+@@ -80667,6 +80688,30 @@ var SerialSend = class {
+     }
+     return void 0;
+   }
++  async dispatchItem(item) {
++    try {
++      await item.send();
++      item.resolve();
++    } catch (error62) {
++      item.reject(error62);
++    } finally {
++      this.bytes -= item.bytes;
++      this.count -= 1;
++    }
++  }
++  async yieldToMobileTraffic(byteBudget, allowOpening) {
++    // Only the active sender can dispatch between completed frames. Drain a
++    // bounded batch of single frames in FIFO order, even inside the first list.
++    for (let n = 0; n < this.maxConsecutiveHigh; n++) {
++      const item = this.highQueue[0];
++      if (!item || item.bytes > byteBudget) break;
++      byteBudget -= item.bytes;
++      await this.dispatchItem(this.highQueue.shift());
++    }
++    // First list and first snapshot may interrupt bulk but never each other.
++    // There are at most two fragmented messages in flight, in enqueue order.
++    if (allowOpening && this.normalQueue[0]?.opening) await this.dispatchItem(this.normalQueue.shift());
++  }
+   async drain() {
+     if (this.active)
+       return;
+@@ -80676,16 +80721,7 @@ var SerialSend = class {
+         const item = this.nextItem();
+         if (item === void 0)
+           break;
+-        try {
+-          await item.send();
+-          this.bytes -= item.bytes;
+-          this.count -= 1;
+-          item.resolve();
+-        } catch (error62) {
+-          this.bytes -= item.bytes;
+-          this.count -= 1;
+-          item.reject(error62);
+-        }
++        await this.dispatchItem(item);
+       }
+     } finally {
+       this.active = false;
+@@ -93473,7 +93509,11 @@ function registerControlRoute(connection, handler, webServer, statusStream, serv
+       statusStream?.close();
+     };
+   }
+-  return rpcHandle(CONTROL_RPC_PREFIX, handler, {
++  // A generic RPC invocation has no browser socket to verify. Management of
++  // the LAN trust list is only available through the authenticated HTTP route.
++  return rpcHandle(CONTROL_RPC_PREFIX, (endpoint, ...args) => endpoint.startsWith('goLan.')
++    ? Promise.resolve(fail4(new ClientModeError('METHOD_NOT_ALLOWED', 'Use the local desktop.')))
++    : handler(endpoint, ...args), {
+     authority: "loopback"
+   });
+ }
+@@ -93485,6 +93525,18 @@ async function handleControlRequest(connection, handler, req, res, statusStream,
+     return;
+   }
+   const endpoint = endpointFromPath(CONTROL_RPC_PREFIX, new URL(req.url ?? "/", "http://dsh.internal").pathname);
++  if (endpoint?.startsWith('goLan.')) {
++    res.setHeader('Cache-Control', 'no-store');
++    const address = req.socket?.remoteAddress;
++    const authority = req.headers.host;
++    const origin = req.headers.origin;
++    if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(address) ||
++        !/^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$/i.test(authority ?? '') ||
++        (origin !== undefined && origin !== `http://${authority}` && origin !== `https://${authority}`) ||
++        req.headers.forwarded || req.headers['x-forwarded-for'] || req.headers['x-forwarded-host']) {
++      return writeText(res, 403, 'Use the local desktop.');
++    }
++  }
+   if (req.method === "GET" && endpoint === STATUS_STREAM_ENDPOINT && statusStream !== void 0) {
+     await statusStream.handle(res);
+     return;
+@@ -128985,6 +129037,7 @@ var PluginControlRuntime = class {
+       }
+     }
+     const dispatch = () => this.dispatch(endpoint, payload, signal);
++    if (endpoint.startsWith('goLan.')) return this.queueRuntimeChange(dispatch);
+     if (endpoint.startsWith("host.pairing.") || endpoint === "host.authorization.set" || endpoint === "host.reconnect" || endpoint === "host.account.login" || endpoint === "host.registration-code.submit" || endpoint === "client.account.login" || endpoint === "client.account.qr.poll") {
+       return this.changeAuthorization(dispatch);
+     }
+@@ -128992,6 +129045,21 @@ var PluginControlRuntime = class {
+   }
+   async dispatch(endpoint, payload, signal) {
+     try {
++      if (endpoint.startsWith('goLan.')) {
++        if (!this.host?.goLanControl) throw new ClientModeError('METHOD_NOT_ALLOWED', 'Local Host unavailable.');
++        const action = endpoint.slice('goLan.'.length);
++        if (!['status', 'enable', 'disable', 'pair', 'cancel', 'revoke'].includes(action)) {
++          throw new ClientModeError('METHOD_NOT_ALLOWED', 'Unknown LAN action.');
++        }
++        const input = record12(payload);
++        const field = action === 'enable' ? 'interfaceId' : action === 'revoke' ? 'id' : undefined;
++        if (Object.keys(input).some(key => key !== field) || field &&
++            (typeof input[field] !== 'string' || !input[field].trim() || input[field].length > 512)) {
++          throw new ClientModeError('INVALID_MESSAGE', 'Invalid LAN action.');
++        }
++        signal?.throwIfAborted();
++        return ok3(await this.host.goLanControl(action, input));
++      }
+       if (endpoint.startsWith("host.pairing.")) {
+         if (this.host?.pairingControl === void 0) throw new ClientModeError("METHOD_NOT_ALLOWED", "Host device pairing is unavailable.");
+         const action = endpoint.slice("host.pairing.".length);
+@@ -129711,6 +129779,7 @@ var PluginControlRuntime = class {
+   async persistHostControlEnabled(enabled, options) {
+     this.config.hostControl = { enabled };
+     this.client?.setHostControlEnabled?.(enabled);
++    await this.host?.syncGoLanPolicy?.(enabled);
+     try {
+       this.modelShare?.()?.onHostControlChanged?.(enabled);
+     } catch {
+@@ -131875,7 +131944,8 @@ var ConnectionController = class {
+       throw new ConnectionRejectedError("PEER_IDENTITY_MISMATCH", "The peer identity does not match local trust.");
+     }
+     const router = this.createRouter(
+-      { connectionId, peerDeviceId: channel.peerDeviceId, peerIdentityKey: channel.peerIdentityKey, memberRelayUpload: () => channel.memberRelayUpload === true, transportMode: () => channel.mode, enableLargeSecureMessages: channel.enableLargeSecureMessages?.bind(channel), maxSecureMessageBytes: () => channel.maxSecureMessageBytes ?? MAX_SECURE_MESSAGE_BYTES, sameLinkIpv6Endpoints: channel.sameLinkIpv6Endpoints?.bind(channel), lanWebAddress: channel.lanWebAddress?.bind(channel), createTransportUpgradeHost: channel.createTransportUpgradeHost?.bind(channel) },
++      { connectionId, harmonyRelay: () => isHarmonyGoRelay(channel),
++        peerDeviceId: channel.peerDeviceId, peerIdentityKey: channel.peerIdentityKey, memberRelayUpload: () => channel.memberRelayUpload === true, transportMode: () => channel.mode, enableLargeSecureMessages: channel.enableLargeSecureMessages?.bind(channel), maxSecureMessageBytes: () => channel.maxSecureMessageBytes ?? MAX_SECURE_MESSAGE_BYTES, sameLinkIpv6Endpoints: channel.sameLinkIpv6Endpoints?.bind(channel), lanWebAddress: channel.lanWebAddress?.bind(channel), createTransportUpgradeHost: channel.createTransportUpgradeHost?.bind(channel) },
+       (message, encoded) => this.sendTo(connectionId, channel, message, encoded)
+     );
+     const connection = {
+@@ -131964,7 +132034,20 @@ var ConnectionController = class {
+       const encodedResponse = encodeMessage(response);
+       const limit = connection.channel.maxSecureMessageBytes ?? MAX_SECURE_MESSAGE_BYTES;
+       if (encodedResponse.byteLength <= limit) {
+-        await this.deliverToChannel(connection.channel, response, encodedResponse);
++        const mobile = isHarmonyGoRelay(connection.channel);
++        const sendStart = mobile ? performance.now() : 0;
++        const hint = mobile && message.payload?.method === "harness.remote.call" && message.payload.params?.endpoint === "session/list" && response.payload?.result?.ok === true ? "session/list" : void 0;
++        await this.deliverToChannel(connection.channel, response, encodedResponse, hint);
++        // Socket submission, not delivery confirmation. Never log request data.
++        if (mobile) {
++          const kind = extractEndpoint(message);
++          const endpoint = HARMONY_RECOVERY_RPCS.has(kind) ? kind : "other";
++          if (endpoint !== "other" || encodedResponse.byteLength >= LARGE_RPC_RESPONSE_PRIORITY_THRESHOLD_BYTES) {
++            this.logger?.info("harmony relay rpc submitted", {
++              endpoint, encodedBytes: encodedResponse.byteLength, sendMs: Math.round(performance.now() - sendStart)
++            });
++          }
++        }
+       } else {
+         const endpoint = extractEndpoint(message);
+         this.logger?.warn("host response exceeds secure channel", {
+@@ -131996,9 +132079,9 @@ var ConnectionController = class {
+     }
+     await this.sendConnection(connection, message, encoded);
+   }
+-  async deliverToChannel(channel, message, encoded) {
++  async deliverToChannel(channel, message, encoded, hint) {
+     if (encoded !== void 0 && channel.sendEncoded !== void 0) {
+-      await channel.sendEncoded(message, encoded);
++      await channel.sendEncoded(message, encoded, hint);
+     } else {
+       await channel.send(message);
+     }
+@@ -132891,6 +132974,7 @@ function resolveWebRtcNegotiateTimeoutMs(hint) {
+   return Math.min(MAX_WEBRTC_NEGOTIATE_TIMEOUT_MS, Math.max(MIN_WEBRTC_NEGOTIATE_TIMEOUT_MS, hint));
+ }
+ var HostServerConnection = class {
++  relayBudget = new RelaySendPacer({ burstBytes: 128 * 1024, bytesPerSecond: 288 * 1024 });
+   constructor(config2, identity3, identities, api, connections, logger2, createWebSocket = (url2) => createNodeWebSocket(url2), rtcFactoryProvider, hostCapabilities = () => [], harnessVersion, onOnline, credentialRenewalPollMs = CREDENTIAL_RENEWAL_POLL_MS) {
+     this.config = config2;
+     this.identity = identity3;
+@@ -133394,6 +133478,9 @@ var HostServerConnection = class {
+             this.terminalError = void 0;
+             this.logger.info("server control connection online", {
+               serverVersion: payload.serverVersion,
++              relayBuild: PLUGIN_VERSION,
++              relayBudgetKiBps: this.relayBudget.bytesPerSecond / 1024,
++              relayBurstKiB: this.relayBudget.burstBytes / 1024,
+               connectionSessionId: sessionId
+             });
+             for (const tunnel of this.tunnels.values()) tunnel.lease?.tick(true);
+@@ -134154,13 +134241,17 @@ var HostServerConnection = class {
+     };
+     const usingDataSocket = tunnel.dataSocket !== void 0;
+     const wireFrame = usingDataSocket ? encodeRelayDataFrame(createRelayDataFrame("relay", relayPayload), this.controlFrameLimits) : encodeControlFrame(createControlFrame("relay", relayPayload), this.controlFrameLimits);
+-    const pacer = tunnel.relayPacer ??= new RelaySendPacer();
+-    await pacer.consume(
+-      Buffer.byteLength(wireFrame, "utf8"),
+-      () => this.tunnels.get(tunnel.connectionId) === tunnel && tunnel.channel !== void 0 && socket.readyState === 1
+-    );
+-    await waitForRelayCapacity(socket);
+-    if (this.tunnels.get(tunnel.connectionId) !== tunnel || tunnel.channel === void 0) {
++    const pacer = tunnel.relayPacer ??= this.relayBudget.openLane();
++    const wireBytes = Buffer.byteLength(wireFrame, "utf8");
++    const highWaterBytes = Math.max(0, 256 * 1024 - wireBytes);
++    const alive = () => this.tunnels.get(tunnel.connectionId) === tunnel && tunnel.channel !== void 0 && !tunnel.channel.closed && socket.readyState === 1 && (tunnel.dataSocket ?? this.socket) === socket;
++    // Drain a stalled socket outside the shared queue. Recheck after admission
++    // since several lanes can use the same control WebSocket.
++    do {
++      await waitForRelayCapacity(socket, { highWaterBytes, alive });
++      await pacer.consume(wireBytes, alive);
++    } while ((socket.bufferedAmount ?? 0) > highWaterBytes);
++    if (!alive()) {
+       throw new Error("Relay tunnel closed");
+     }
+     if (usingDataSocket) {
+@@ -134454,6 +134545,15 @@ var TERMINAL_AUTH_ERRORS = /* @__PURE__ */ new Set([
+   "TOKEN_EXPIRED"
+ ]);
+ var LARGE_RPC_RESPONSE_PRIORITY_THRESHOLD_BYTES = 32 * 1024;
++var HARMONY_RECOVERY_RPCS = new Set([
++  "session/list", "session/page", "session/events", "session/history", "session/projections",
++  "harness.remote.transfer.read", "models/catalog", "pluginManager/listBundles", "settings/describe"
++]);
++function isHarmonyGoRelay(channel) {
++  // Go also registers HarmonyOS as dsh-app-android. This is a payload
++  // compatibility hint only, never an authorization or trust decision.
++  return channel.mode === "Relay" && channel.tunnel?.peer?.name === "DSH App (HarmonyOS)";
++}
+ var ServerNoiseChannel = class {
+   constructor(tunnel, transmit, onClose, mode2, createTransportUpgradeHost, reorderOptions) {
+     this.tunnel = tunnel;
+@@ -134589,14 +134689,35 @@ var ServerNoiseChannel = class {
+     if (this.closed) throw new Error("secure channel is closed");
+     await this.sendEncoded(message, encodeMessage(message));
+   }
+-  async sendEncoded(message, encoded) {
++  firstCatalogQueued = false;
++  firstChatQueued = false;
++  async sendEncoded(message, encoded, hint) {
+     if (this.closed) throw new Error("secure channel is closed");
+-    const priority = this.mode === "Relay" && (message.type !== "rpc.response" || encoded.byteLength <= LARGE_RPC_RESPONSE_PRIORITY_THRESHOLD_BYTES) ? "high" : "normal";
++    const mobile = isHarmonyGoRelay(this);
++    // HarnessRemoteBridge.pump awaits each publish before reading the next item
++    // on that stream. Large baselines can yield to unrelated small frames, but
++    // a delta or close on their own stream can never pass the baseline.
++    const streamFrame = mobile && message.type === "event" && message.payload?.event === "harness.remote.frame";
++    const short = encoded.byteLength <= LARGE_RPC_RESPONSE_PRIORITY_THRESHOLD_BYTES;
++    let priority = this.mode === "Relay" && (short || message.type !== "rpc.response" && !streamFrame) ? "high" : "normal";
++    if (mobile && hint === "session/list" && !this.firstCatalogQueued) {
++      this.firstCatalogQueued = true;
++      if (!short && encoded.byteLength <= 1024 * 1024) priority = "opening";
++    }
++    const value = streamFrame && message.payload.data?.value;
++    if (!this.firstChatQueued && value?.type === "snapshot" && Array.isArray(value.records) && typeof value.hasMore === "boolean" && Number.isSafeInteger(value.cursor)) {
++      this.firstChatQueued = true;
++      if (!short && encoded.byteLength <= 1024 * 1024) priority = "opening";
++    }
+     await this.sends.run(encoded.byteLength, async () => {
+       try {
+         if (this.closed) throw new Error("secure channel is closed");
+         if (this.tunnel.lease && !this.tunnel.lease.valid()) throw new Error("Control lease expired");
+-        for (const plaintext of this.outgoing.encode(encoded)) {
++        const fragments = this.outgoing.encode(encoded);
++        for (const [index, plaintext] of fragments.entries()) {
++          if (index > 0 && priority !== "high" && mobile && isHarmonyGoRelay(this) && (this.sends.highQueue.length || this.sends.normalQueue[0]?.opening)) {
++            await this.sends.yieldToMobileTraffic(LARGE_RPC_RESPONSE_PRIORITY_THRESHOLD_BYTES, priority === "normal");
++          }
+           if (this.closed) throw new Error("Secure channel closed");
+           const ciphertext = this.tunnel.noise.encrypt(plaintext);
+           const frameCounter = Number(this.tunnel.noise.sendingCounter() - 1n);
+@@ -135277,6 +135398,40 @@ function transformSessionListResult(result, transform2) {
+   }
+   return result;
+ }
++// Keyed by the already sanitized, archive-filtered result. Reuse the view only
++// for the lifetime of the upstream scan; never change the shared rows in place.
++var harmonyCatalogViews = new WeakMap();
++function harmonyCatalogView(result) {
++  if (!result?.ok) return result;
++  const hit = harmonyCatalogViews.get(result);
++  if (hit) return hit;
++  const view = transformSessionListResult(result, (rows) => rows.map((row) => {
++    const hints = row?.projections;
++    if (!isRecord31(hints?.values) || row.running || row.agentAvailable || hints.kind === "sequenced") return row;
++    if (hints.kind !== "cached" && row.agentAvailable !== false) return row;
++    const original = hints.values;
++    // Go reads titles from projections, not the top-level field. Keep every
++    // row, sequence, permission, approval, inbox and subagent hint intact.
++    const title = !nonEmptyTitle(original.title) && nonEmptyTitle(row.title) && Buffer.byteLength(row.title) <= 4096 ? row.title : void 0;
++    if (!title && !("turnOutline" in original || "contextPressure" in original || "sessionStats" in original)) return row;
++    const { turnOutline, contextPressure, sessionStats, ...values } = original;
++    // Keep the exact searchable previews. Omitting these can trigger up to 30
++    // projection reads and impair search on older entries below that cutoff.
++    if (Array.isArray(turnOutline)) {
++      const previews = turnOutline.flatMap((turn) => {
++        const preview = {};
++        if (typeof turn?.prompt === "string") preview.prompt = turn.prompt;
++        if (typeof turn?.response === "string") preview.response = turn.response;
++        return preview.prompt || preview.response ? [preview] : [];
++      });
++      if (previews.length) values.turnOutline = previews;
++    }
++    if (title) values.title = title;
++    return { ...row, projections: { ...hints, values } };
++  }));
++  harmonyCatalogViews.set(result, view);
++  return view;
++}
+ function withSessionRowTitle(session2) {
+   if (!isRecord31(session2) || typeof session2.title === "string" && session2.title !== "") return session2;
+   const values = isRecord31(session2.projections) ? session2.projections.values : void 0;
+@@ -136005,6 +136160,11 @@ var HarnessRemoteBridge = class {
+   }
+   compactHistoryEnabled = false;
+   filterHistoryTools = false;
++  // Both transports speak to the same Go chat UI. This is a presentation
++  // policy only: never infer Relay quotas, identity or grants from it.
++  usesGoView() {
++    return this.workspaceReadTransport?.goLan === true || this.workspaceReadTransport?.harmonyRelay?.() === true;
++  }
+   lifetime = new AbortController();
+   workspaceDownloads = new WorkspaceDownloadPeer(
+     (endpoint, args) => this.call({ endpoint: `workspaceFiles/${endpoint}`, payload: { args } }, true, { additional: false }),
+@@ -136154,7 +136314,7 @@ var HarnessRemoteBridge = class {
+       controller.abort(new DOMException("The operation was aborted due to timeout", "TimeoutError"));
+     }, timeoutMs);
+     timer2.unref?.();
+-    const signal = AbortSignal.any([this.lifetime.signal, controller.signal]);
++    const signal = AbortSignal.any([this.lifetime.signal, controller.signal, ...(options?.signal ? [options.signal] : [])]);
+     const invalidatesSessionList = SESSION_LIST_INVALIDATING_ENDPOINTS.has(params.endpoint);
+     let dispatchedInvalidatingCall = false;
+     let promptSessionId;
+@@ -136218,7 +136378,16 @@ var HarnessRemoteBridge = class {
+         } catch {
+         }
+       }
+-      const result = params.endpoint === "directoryPicker/list" && needsDirectoryFallback(nativeResult) ? await this.directoryList(params.payload, signal) : filterRemotePluginInventory(params.endpoint, nativeResult);
++      let result = params.endpoint === "directoryPicker/list" && needsDirectoryFallback(nativeResult) ? await this.directoryList(params.payload, signal) : filterRemotePluginInventory(params.endpoint, nativeResult);
++      if (params.endpoint === "pluginManager/listBundles" && this.usesGoView() && result.ok && Array.isArray(result.value)) {
++        result = { ...result, value: result.value.map(harmonyBundleSummary) };
++      }
++      if (params.endpoint === "session/projections" && this.usesGoView() && result.ok && isRecord32(result.value?.values)) {
++        // Go reads task timeline, not the desktop model-context inspector.
++        // Leave every other key, including full search/feedback data, intact.
++        const { systemSections, contextTimeline, contextHeaders, ...values } = result.value.values;
++        result = { ...result, value: { ...result.value, values } };
++      }
+       const durationMs = Math.round(performance.now() - startedAt);
+       this.logger?.debug("harness remote call ok", {
+         endpoint: params.endpoint,
+@@ -136228,12 +136397,13 @@ var HarnessRemoteBridge = class {
+         return { ...result, value: { ...result.value, canCreateDirectory: true } };
+       }
+       const archivedSessionIds = params.endpoint === "session/list" && sessionListLookup === void 0 ? readArchivedSessionIdsSafe(this.readArchivedSessionIds) : void 0;
+-      const filteredResult = sessionListLookup !== void 0 ? result : filterSessionListProjections(
++      let filteredResult = sessionListLookup !== void 0 ? result : filterSessionListProjections(
+         params.endpoint,
+         result,
+         params.endpoint === "session/list" ? { archivedSessionIds, archivedFilter: effectiveArchivedFilter } : void 0
+       );
+       if (params.endpoint === "session/list") {
++        if (this.usesGoView()) filteredResult = harmonyCatalogView(filteredResult);
+         const cache = sessionListLookup?.cache ?? "miss";
+         const logFields = {
+           durationMs,
+@@ -136434,7 +136604,7 @@ var HarnessRemoteBridge = class {
+     const params = transferIdSchema3.parse(input4);
+     return { closed: this.transfers.close(params.transferId), transferId: params.transferId };
+   }
+-  async openStream(input4) {
++  async openStream(input4, options) {
+     const params = streamOpenSchema3.parse(input4);
+     const hive = params.endpoint === "agentBackends/watch" ? this.hive : void 0;
+     if (!hive) this.assertAllowed(params.endpoint);
+@@ -136465,11 +136635,19 @@ var HarnessRemoteBridge = class {
+     }
+     this.lifetime.signal.throwIfAborted();
+     const controller = new AbortController();
+-    const signal = AbortSignal.any([this.lifetime.signal, controller.signal]);
++    const signal = AbortSignal.any([this.lifetime.signal, controller.signal, ...(options?.signal ? [options.signal] : [])]);
+     this.streams.set(params.streamId, { controller, hive: hive !== void 0 });
+     let source;
+     try {
+       let payload = normalizeWorkspaceChangesPayload(params.endpoint, params.payload, this.harnessVersion);
++      if (params.endpoint === "session/follow" && this.usesGoView() && journalSessionId(payload) !== void 0) {
++        const request = payload.args.request;
++        // Only the stock Go chat window. The Host chooses a legal boundary and
++        // preserves cursor/hasMore; explicit history and gap repair are unchanged.
++        if (request.maxMessages === 500 && request.turnWindow?.minMessages === 50 && request.turnWindow.minTurns === 2) {
++          payload = { args: { request: { ...request, maxMessages: 12, turnWindow: { ...request.turnWindow, minMessages: 6 } } } };
++        }
++      }
+       const messageFileWatch = params.endpoint === "workspaceFiles/changes" && isMessageFilePath(typertArgsEnvelope(record14(payload)).path);
+       if (messageFileWatch) {
+         payload = await this.resolveMessageFilePayload(payload, params.endpoint, signal);
+@@ -136479,7 +136657,7 @@ var HarnessRemoteBridge = class {
+         payload = await this.assertNativeWorkspaceFileCall(params.endpoint, payload, signal);
+       }
+       signal.throwIfAborted();
+-      source = virtualSource ?? await (params.endpoint === "terminal/follow" && this.terminalCarrier !== void 0 ? this.terminalCarrier.open(params.payload, signal) : this.gateway.open(params.endpoint, payload, signal));
++      source = virtualSource ?? await (params.endpoint === "terminal/follow" && this.terminalCarrier !== void 0 ? this.terminalCarrier.open(params.payload, signal) : this.gateway.open(params.endpoint, payload, signal, options?.uplink));
+       signal.throwIfAborted();
+     } catch (error62) {
+       this.streams.delete(params.streamId);
+@@ -136498,7 +136676,8 @@ var HarnessRemoteBridge = class {
+       historyFollow,
+       params.transferFrames,
+       params.endpoint === "$events",
+-      sessionId
++      sessionId,
++      params.endpoint
+     );
+     return { opened: true, streamId: params.streamId };
+   }
+@@ -136650,7 +136829,7 @@ var HarnessRemoteBridge = class {
+       yield frame;
+     }
+   }
+-  async pump(streamId, source, signal, historyFollow = false, transferFrames = false, forwardedEvents = false, sessionId) {
++  async pump(streamId, source, signal, historyFollow = false, transferFrames = false, forwardedEvents = false, sessionId, endpoint) {
+     let reason = "completed";
+     let failure4;
+     let closedNotified = false;
+@@ -136715,19 +136894,39 @@ var HarnessRemoteBridge = class {
+             }
+           }
+         }
+-        const frame = {
+-          streamId,
+-          hasValue: true,
+-          ...value === void 0 ? {} : { value: historyFollow && this.compactHistoryEnabled && isCompactSnapshot(value) ? compactHistory(value, this.filterHistoryTools) : value }
+-        };
++        let outgoing = historyFollow && this.compactHistoryEnabled && isCompactSnapshot(value) ? compactHistory(value, this.filterHistoryTools) : value;
++        if ((historyFollow && isCompactSnapshot(value) || endpoint === "session/control" && value?.type === "baseline") && this.usesGoView()) {
++          outgoing = harmonyOpeningFrame(outgoing);
++        }
++        const frame = { streamId, hasValue: true, ...outgoing === void 0 ? {} : { value: outgoing } };
++        // The local computer mux frames this value itself. Keep all Remote
++        // policies above, but do not encode it into the Relay's 4 MiB envelope.
++        if (this.workspaceReadTransport?.goLan === true) {
++          if (endpoint === 'session/control' && outgoing?.type === 'projection' && Array.isArray(outgoing.changes)) {
++            // The phone decodes this socket in order. Do not put a copy of
++            // the desktop context inspector in front of each assistant chunk.
++            const changes = outgoing.changes.filter(change => change?.key !== 'systemSections' && change?.key !== 'contextTimeline' && change?.key !== 'contextHeaders');
++            if (changes.length !== outgoing.changes.length) frame.value = { ...outgoing, changes };
++          } else if (historyFollow && outgoing?.type === 'event' && outgoing.event?.type === 'request/header') {
++            frame.value = { ...outgoing, event: requestHeaderEvent(outgoing.event) };
++          }
++          await this.publish("harness.remote.frame", frame);
++          continue;
++        }
+         const eventMessage = createEvent("harness.remote.frame", frame);
+         const encodedEvent = encodeMessage(eventMessage);
++        const measure = encodedEvent.byteLength > LARGE_RPC_RESPONSE_PRIORITY_THRESHOLD_BYTES && this.workspaceReadTransport?.harmonyRelay?.();
++        const started = measure ? performance.now() : 0;
+         if (encodedEvent.byteLength > MAX_SECURE_MESSAGE_BYTES) {
+           if (!transferFrames) throw new Error("Oversized Harness Remote frame");
+           await this.transferStreamFrame(frame, signal);
+         } else {
+           await publishWithEncoded(this.publish, "harness.remote.frame", frame, { message: eventMessage, bytes: encodedEvent });
+         }
++        if (measure) this.logger?.info("harmony relay stream submitted", {
++          endpoint: ["session/control", "session/follow", "$events"].includes(endpoint) ? endpoint : "other",
++          encodedBytes: encodedEvent.byteLength, sendMs: Math.round(performance.now() - started)
++        });
+       }
+       if (signal.aborted) reason = "cancelled";
+     } catch (error62) {
+@@ -137303,6 +137502,51 @@ function filterHarnessModelCatalog(value) {
+     ...Array.isArray(value.failures) && { failures: value.failures.filter(keep) }
+   };
+ }
++// Go's control hub and chat snapshot consume a subset of desktop projections.
++// Only project opening frames here. Never rewrite commands, live replacements,
++// explicit page reads, or the stored journal.
++var HARMONY_LIVE_KEYS = new Set([...SESSION_PROJECTION_WHITELIST, "conversationContinuation", "plan", "todos", "goal", "timeline", "contextBreakdown", "approvals", "pendingInput", "messageFeedback", "actionCards"]);
++var HARMONY_USAGE_FIELDS = new Map([
++  ["contextPressure", ["pressureTokens", "projectedTokens", "contextWindow"]],
++  ["contextBreakdown", ["systemTokens", "toolsTokens", "messageTokens"]],
++  ["sessionStats", ["turns", "llmMs", "toolMs"]]
++]);
++function harmonyLiveBlock(block) {
++  if (!isRecord32(block?.values)) return block;
++  const values = Object.fromEntries(Object.entries(block.values).flatMap(([key, value]) => {
++    if (key === "turnOutline") return [];
++    const fields = HARMONY_USAGE_FIELDS.get(key);
++    if (fields && isRecord32(value)) return [[key, Object.fromEntries(fields.filter((field) => Object.hasOwn(value, field)).map((field) => [field, value[field]]))]];
++    if (!HARMONY_LIVE_KEYS.has(key) && Buffer.byteLength(JSON.stringify(value) ?? "") > MAX_UNKNOWN_PROJECTION_BYTES) return [];
++    return [[key, value]];
++  }));
++  return { ...block, values };
++}
++function harmonyOpeningFrame(frame) {
++  if (frame.type === "baseline" && isRecord32(frame.value?.projections)) {
++    const projections = Object.fromEntries(Object.entries(frame.value.projections).map(([id, block]) => [id, harmonyLiveBlock(block)]));
++    return { ...frame, value: { ...frame.value, projections } };
++  }
++  if (frame.type !== "snapshot") return frame;
++  const result = { ...frame };
++  if (frame.projections) result.projections = harmonyLiveBlock(frame.projections);
++  // request/header is invisible to Go. Reuse the upstream header-only filter,
++  // keeping every sequence, actual user/assistant message, tool result and cursor.
++  if (Array.isArray(frame.records)) result.records = frame.records.map((item) => item?.event?.type === "request/header" ? { ...item, event: requestHeaderEvent(item.event) } : item);
++  return result;
++}
++// Inline images are optional in Go's PluginDisplayMeta. Do not alter original
++// metadata or change the existing remote plugin visibility/permission checks.
++function harmonyBundleSummary(bundle) {
++  const trim = (entry) => {
++    const icon = entry?.meta?.icon;
++    if (typeof icon !== "string" || icon.length <= 2048 || !icon.startsWith("data:image/")) return entry;
++    const { icon: skipped, ...meta } = entry.meta;
++    return { ...entry, meta };
++  };
++  const result = trim(bundle);
++  return Array.isArray(result?.rows) ? { ...result, rows: result.rows.map(trim) } : result;
++}
+ function filterRemotePluginInventory(endpoint, result) {
+   if (!result.ok) return result;
+   const isRemote = (value) => typeof value === "string" && /^(?:ds-harness-remote|dsh-remote|ds-remote)(?:\/|$)/.test(value);
+@@ -140109,6 +140353,8 @@ var HiveHost = class {
+
+ // packages/plugin/src/service.ts
+ var CODEX_STARTUP_GRACE_MS = 1500;
++import { createGoCarrier } from '../go-lan/carrier.mjs';
++import { createGoRuntime } from '../go-lan/runtime.mjs';
+ var HostPluginRuntime = class {
+   constructor(config2, identities, logger2, localGateway, _reserved, terminalSpawner, pluginRoutes, schedule, transferServices, resolveDshWeb, codexStartupGraceMs = CODEX_STARTUP_GRACE_MS, attachmentHostPath, modelShareFactory, readArchivedSessionIds, remoteSettingsEntryId, rpcCatalog) {
+     this.config = config2;
+@@ -140117,6 +140363,8 @@ var HostPluginRuntime = class {
+     this.localGateway = localGateway;
+     this.terminalSpawner = terminalSpawner;
+     this.pluginRoutes = pluginRoutes;
++    this.goRemoteEntryId = remoteSettingsEntryId;
++    this.goAttachmentHostPath = attachmentHostPath;
+     this.schedule = schedule;
+     this.codexStartupGraceMs = codexStartupGraceMs;
+     this.modelShareFactory = modelShareFactory;
+@@ -140263,7 +140511,7 @@ var HostPluginRuntime = class {
+         this.attention.createHarnessBridgeObserver(),
+         this.sessionListCache,
+         this.turnDiff,
+-        { mode: context.transportMode, member: context.memberRelayUpload },
++        { mode: context.transportMode, member: context.memberRelayUpload, harmonyRelay: context.harmonyRelay },
+         this.readArchivedSessionIds,
+         void 0,
+         () => this.remoteRpcAllowlist,
+@@ -140500,6 +140748,14 @@ var HostPluginRuntime = class {
+       attentionHarnessVersion = await readHarnessDistributionVersion();
+       if (this.closed) return;
+     }
++    if (this.goLan) {
++      this.harnessVersion ??= attentionHarnessVersion;
++      await this.goLan.start();
++      if (this.closed) return;
++      const state = await this.goLan.control('status', {}).catch(() => undefined);
++      this.logger.info('Go LAN startup', { build: PLUGIN_VERSION, enabled: state?.enabled, listening: state?.listening, available: !!state && !state.error, numberedInvites: this.goLan.numberedInvites });
++      if (this.closed) return;
++    }
+     this.attention.start(attentionHarnessVersion);
+     this.attention.startBotFeed();
+     const timedOut = await waitForStartupGrace(
+@@ -140539,6 +140795,66 @@ var HostPluginRuntime = class {
+     if (this.identity === void 0) throw new Error("remote runtime has not started");
+     return this.identity;
+   }
++  attachGoLan(load) {
++    if (this.goLan) throw new Error('LAN runtime already attached');
++    this.goLan = createGoRuntime({
++      load, directory: this.identities.directory, version: PLUGIN_VERSION, hostVersion: () => this.harnessVersion,
++      allowed: () => !this.closed && !!this.identity && this.localGateway?.supportsCarrier === true && this.config.hostControl?.enabled !== false,
++      identity: () => {
++        const { deviceId, name: hostName, publicKey } = this.currentIdentity();
++        return { deviceId, name: hostName, publicKey };
++      },
++      createNoise: () => {
++        const host = this.currentIdentity();
++        return new NqHandshake(noiseIk(), {
++          initiator: false, prologue: new TextEncoder().encode('dsh-go-gateway/1'),
++          s: { secretKey: requireKey(host.privateKey, 'host key'), publicKey: requireKey(host.publicKey, 'host public key') },
++          cipher: chachaPoly, hash: sha256H, rng: randomBytes
++        });
++      },
++      createCarrier: id => this.createGoLanCarrier(id),
++      WebSocketServer: import_websocket_server.default,
++      onPairFailure: category => this.logger.info('Go LAN pairing rejected', { category }),
++      onTraffic: fields => this.logger.info('Go LAN mux', fields),
++      warn: code => this.logger.warn('Go LAN adapter unavailable', { code })
++    });
++  }
++  async goLanControl(action, input) {
++    if (!this.goLan || this.closed) throw new ClientModeError('METHOD_NOT_ALLOWED', 'Use the local desktop.');
++    return this.goLan.control(action, input);
++  }
++  async syncGoLanPolicy(enabled) {
++    if (!this.goLan || this.closed) return;
++    this.config.hostControl = { enabled };
++    if (enabled) await this.goLan.start();
++    else await this.goLan.reset();
++  }
++  createGoLanCarrier(deviceId) {
++    if (this.closed || this.config.hostControl?.enabled === false) throw new Error('Remote is disabled');
++    const gateway = this.localGateway?.createPeer?.({ interactions: 'answer' });
++    if (!gateway?.supportsCarrier || !isValidOwnerPeer(gateway.peer, 'answer')) {
++      tryDisposePeer(gateway);
++      throw new Error('An independent Host Peer is required');
++    }
++    return createGoCarrier(publish => new HarnessRemoteBridge(
++      gateway, publish, this.logger, this.harnessVersion,
++      new TerminalPolicy(() => false, `go-lan:${deviceId}`, new Map()),
++      void 0, void 0, void 0, void 0, this.goAttachmentHostPath,
++      this.attention.createHarnessBridgeObserver(), this.sessionListCache, this.turnDiff,
++      { mode: () => 'LAN', goLan: true, member: () => false, harmonyRelay: () => false },
++      this.readArchivedSessionIds, void 0, void 0, this.goRemoteEntryId, () => false
++    ), {
++      // Allow only references observed by this Peer in this very session.
++      // resolveMessageFilePayload must resolve the exact opaque path. Neither
++      // a raw file path nor a relative resource is an attachment capability.
++      isMessageRead: (endpoint, payload) => {
++        const args = payload?.args;
++        return (endpoint === 'workspaceFiles/read' || endpoint === 'workspaceFiles/readBytes' ||
++          endpoint === 'workspaceFiles/readAll' || endpoint === 'workspaceFiles/stat' || OFFICE_RENDER_ENDPOINTS.has(endpoint)) &&
++          isMessageFilePath(args?.path) && args.baseFile === void 0 && args.options?.baseFile === void 0;
++      }
++    });
++  }
+   acceptAuthenticatedPeer(channel) {
+     this.currentIdentity();
+     this.codex.tryRecoverOnDemand();
+@@ -140652,6 +140968,7 @@ var HostPluginRuntime = class {
+     return result;
+   }
+   async recoverHostIdentity(reset) {
++    await this.goLan?.reset();
+     const identity3 = await this.identities.reset(this.config.deviceName, { authorizationReset: reset });
+     const oldConnection = this.serverConnection;
+     this.identity = identity3;
+@@ -140659,10 +140976,12 @@ var HostPluginRuntime = class {
+     this.serverConnection = this.createServerConnection(identity3);
+     this.initializePairing();
+     await oldConnection?.stop();
++    await this.goLan?.start();
+     this.logger.info("Rotated revoked Host identity before account authorization");
+     return identity3;
+   }
+   async clearHostAuthorization() {
++    await this.goLan?.reset();
+     await this.pairing?.discard();
+     this.pairing = void 0;
+     await this.serverConnection?.stop();
+@@ -140769,6 +141088,7 @@ var HostPluginRuntime = class {
+       clearImmediate(this.acpStartImmediate);
+       this.acpStartImmediate = void 0;
+     }
++    await this.goLan?.close().catch(() => this.logger.warn('Go LAN adapter shutdown failed', { code: 'LAN_STOP_FAILED' }));
+     this.pairing?.close();
+     this.turnDiff.close();
+     await this.attention.close();
+@@ -142626,6 +142946,7 @@ async function activate(ctx, readConfig, entryId, requireRemoteEvents = false, p
+         entryId,
+         new RemoteRpcCatalog(ctx)
+       );
++      if (!requireRemoteEvents && connection && resolveLogProfileName(ctx) === 'desktop') nextRuntime.attachGoLan();
+       let nextClientRuntime;
+       if (nextConfig.serverUrl !== void 0 && connection !== void 0) {
+         const clientIdentities = new IdentityStore({
+@@ -142787,9 +143108,11 @@ async function activate(ctx, readConfig, entryId, requireRemoteEvents = false, p
+         current = resolveConfig(settingsBinding?.get() ?? readConfig());
+       } catch {
+         runtime?.setRemoteRpcAllowlist?.([], [], false);
++        void runtime?.syncGoLanPolicy(false).catch(() => {});
+         return;
+       }
+       liveHostControlEnabled = current.hostControl?.enabled !== false;
++      void runtime?.syncGoLanPolicy(liveHostControlEnabled).catch(() => {});
+       liveModelShareEnabled = current.modelShare.enabled;
+       runtime?.setRemoteRpcAllowlist?.(current.remoteRpcAllowlist, current.remoteRpcPluginGrants, current.dsBotEnabled);
+       if (!liveModelShareEnabled || !liveHostControlEnabled) {

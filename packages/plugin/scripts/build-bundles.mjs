@@ -1,6 +1,7 @@
+import { execFileSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readdir, rm, writeFile } from 'node:fs/promises'
 import { build } from 'esbuild'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -71,6 +72,13 @@ for (const [moduleId, outfile] of [
     outfile: join(root, 'dist', outfile),
   })
 }
+
+// This fork carries a release-level overlay. Fail the build on incompatible
+// upstream changes instead of silently shipping the unpatched bundles.
+execFileSync('git', ['apply', '--whitespace=error', '--directory=packages/plugin', 'packages/plugin/scripts/go-lan.patch'], {
+  cwd: join(root, '..', '..'), stdio: 'inherit',
+})
+await copyFile(join(distDir, 'client.github.js'), join(distDir, 'client.js'))
 
 // Clean up any stale tsc outputs or retired modules left in dist/ from prior builds.
 const distEntries = await readdir(distDir)

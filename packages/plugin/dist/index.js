@@ -76903,7 +76903,7 @@ function parseIpv6(value) {
 }
 
 // packages/plugin/src/version.ts
-var PLUGIN_VERSION = "0.6.12";
+var PLUGIN_VERSION = "0.6.12+lan.3";
 
 // packages/plugin/src/server-api.ts
 var TERMINAL_CONTROL_CHARACTERS = /[\u0000-\u001f\u007f-\u009f]/u;
@@ -78080,7 +78080,7 @@ async function waitForRelayCapacity(socket, options = {}) {
   let lastProgressAt = started;
   let lowestBuffered = socket.bufferedAmount ?? 0;
   while ((socket.bufferedAmount ?? 0) > highWaterBytes) {
-    if (socket.readyState !== 1)
+    if (socket.readyState !== 1 || options.alive?.() === false)
       throw new Error("Relay transport closed");
     const currentBuffered = socket.bufferedAmount ?? 0;
     const currentNow = now();
@@ -78097,6 +78097,25 @@ async function waitForRelayCapacity(socket, options = {}) {
     throw new Error("Relay transport closed");
 }
 var RelaySendPacer = class {
+  // One FIFO per host connection. A tunnel owns a cancellable lane, never the
+  // bucket itself: joining or reconnecting must not replenish the initial burst.
+  tail = Promise.resolve();
+  openLane() {
+    let closed = false;
+    return {
+      consume: (bytes, alive) => {
+        const grant = this.tail.then(() => this.consume(bytes, () => !closed && alive()));
+        this.tail = grant.catch(() => {});
+        return grant;
+      },
+      close: () => {
+        if (closed) return;
+        closed = true;
+        // Re-evaluate liveness immediately if the current grant is sleeping.
+        for (const wake of [...this.waiters]) wake();
+      }
+    };
+  }
   burstBytes;
   bytesPerSecond;
   now;
@@ -80632,6 +80651,8 @@ var SerialSend = class {
       const item = { bytes: safeBytes, send, resolve: resolve13, reject };
       if (priority === "high")
         this.highQueue.push(item);
+      else if (priority === "opening")
+        this.normalQueue.splice(this.normalQueue[0]?.opening ? 1 : 0, 0, { ...item, opening: true });
       else
         this.normalQueue.push(item);
       this.scheduleDrain();
@@ -80667,6 +80688,30 @@ var SerialSend = class {
     }
     return void 0;
   }
+  async dispatchItem(item) {
+    try {
+      await item.send();
+      item.resolve();
+    } catch (error62) {
+      item.reject(error62);
+    } finally {
+      this.bytes -= item.bytes;
+      this.count -= 1;
+    }
+  }
+  async yieldToMobileTraffic(byteBudget, allowOpening) {
+    // Only the active sender can dispatch between completed frames. Drain a
+    // bounded batch of single frames in FIFO order, even inside the first list.
+    for (let n = 0; n < this.maxConsecutiveHigh; n++) {
+      const item = this.highQueue[0];
+      if (!item || item.bytes > byteBudget) break;
+      byteBudget -= item.bytes;
+      await this.dispatchItem(this.highQueue.shift());
+    }
+    // First list and first snapshot may interrupt bulk but never each other.
+    // There are at most two fragmented messages in flight, in enqueue order.
+    if (allowOpening && this.normalQueue[0]?.opening) await this.dispatchItem(this.normalQueue.shift());
+  }
   async drain() {
     if (this.active)
       return;
@@ -80676,16 +80721,7 @@ var SerialSend = class {
         const item = this.nextItem();
         if (item === void 0)
           break;
-        try {
-          await item.send();
-          this.bytes -= item.bytes;
-          this.count -= 1;
-          item.resolve();
-        } catch (error62) {
-          this.bytes -= item.bytes;
-          this.count -= 1;
-          item.reject(error62);
-        }
+        await this.dispatchItem(item);
       }
     } finally {
       this.active = false;
@@ -93473,7 +93509,11 @@ function registerControlRoute(connection, handler, webServer, statusStream, serv
       statusStream?.close();
     };
   }
-  return rpcHandle(CONTROL_RPC_PREFIX, handler, {
+  // A generic RPC invocation has no browser socket to verify. Management of
+  // the LAN trust list is only available through the authenticated HTTP route.
+  return rpcHandle(CONTROL_RPC_PREFIX, (endpoint, ...args) => endpoint.startsWith('goLan.')
+    ? Promise.resolve(fail4(new ClientModeError('METHOD_NOT_ALLOWED', 'Use the local desktop.')))
+    : handler(endpoint, ...args), {
     authority: "loopback"
   });
 }
@@ -93485,6 +93525,18 @@ async function handleControlRequest(connection, handler, req, res, statusStream,
     return;
   }
   const endpoint = endpointFromPath(CONTROL_RPC_PREFIX, new URL(req.url ?? "/", "http://dsh.internal").pathname);
+  if (endpoint?.startsWith('goLan.')) {
+    res.setHeader('Cache-Control', 'no-store');
+    const address = req.socket?.remoteAddress;
+    const authority = req.headers.host;
+    const origin = req.headers.origin;
+    if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(address) ||
+        !/^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$/i.test(authority ?? '') ||
+        (origin !== undefined && origin !== `http://${authority}` && origin !== `https://${authority}`) ||
+        req.headers.forwarded || req.headers['x-forwarded-for'] || req.headers['x-forwarded-host']) {
+      return writeText(res, 403, 'Use the local desktop.');
+    }
+  }
   if (req.method === "GET" && endpoint === STATUS_STREAM_ENDPOINT && statusStream !== void 0) {
     await statusStream.handle(res);
     return;
@@ -128985,6 +129037,7 @@ var PluginControlRuntime = class {
       }
     }
     const dispatch = () => this.dispatch(endpoint, payload, signal);
+    if (endpoint.startsWith('goLan.')) return this.queueRuntimeChange(dispatch);
     if (endpoint.startsWith("host.pairing.") || endpoint === "host.authorization.set" || endpoint === "host.reconnect" || endpoint === "host.account.login" || endpoint === "host.registration-code.submit" || endpoint === "client.account.login" || endpoint === "client.account.qr.poll") {
       return this.changeAuthorization(dispatch);
     }
@@ -128992,6 +129045,21 @@ var PluginControlRuntime = class {
   }
   async dispatch(endpoint, payload, signal) {
     try {
+      if (endpoint.startsWith('goLan.')) {
+        if (!this.host?.goLanControl) throw new ClientModeError('METHOD_NOT_ALLOWED', 'Local Host unavailable.');
+        const action = endpoint.slice('goLan.'.length);
+        if (!['status', 'enable', 'disable', 'pair', 'cancel', 'revoke'].includes(action)) {
+          throw new ClientModeError('METHOD_NOT_ALLOWED', 'Unknown LAN action.');
+        }
+        const input = record12(payload);
+        const field = action === 'enable' ? 'interfaceId' : action === 'revoke' ? 'id' : undefined;
+        if (Object.keys(input).some(key => key !== field) || field &&
+            (typeof input[field] !== 'string' || !input[field].trim() || input[field].length > 512)) {
+          throw new ClientModeError('INVALID_MESSAGE', 'Invalid LAN action.');
+        }
+        signal?.throwIfAborted();
+        return ok3(await this.host.goLanControl(action, input));
+      }
       if (endpoint.startsWith("host.pairing.")) {
         if (this.host?.pairingControl === void 0) throw new ClientModeError("METHOD_NOT_ALLOWED", "Host device pairing is unavailable.");
         const action = endpoint.slice("host.pairing.".length);
@@ -129711,6 +129779,7 @@ var PluginControlRuntime = class {
   async persistHostControlEnabled(enabled, options) {
     this.config.hostControl = { enabled };
     this.client?.setHostControlEnabled?.(enabled);
+    await this.host?.syncGoLanPolicy?.(enabled);
     try {
       this.modelShare?.()?.onHostControlChanged?.(enabled);
     } catch {
@@ -131875,7 +131944,8 @@ var ConnectionController = class {
       throw new ConnectionRejectedError("PEER_IDENTITY_MISMATCH", "The peer identity does not match local trust.");
     }
     const router = this.createRouter(
-      { connectionId, peerDeviceId: channel.peerDeviceId, peerIdentityKey: channel.peerIdentityKey, memberRelayUpload: () => channel.memberRelayUpload === true, transportMode: () => channel.mode, enableLargeSecureMessages: channel.enableLargeSecureMessages?.bind(channel), maxSecureMessageBytes: () => channel.maxSecureMessageBytes ?? MAX_SECURE_MESSAGE_BYTES, sameLinkIpv6Endpoints: channel.sameLinkIpv6Endpoints?.bind(channel), lanWebAddress: channel.lanWebAddress?.bind(channel), createTransportUpgradeHost: channel.createTransportUpgradeHost?.bind(channel) },
+      { connectionId, harmonyRelay: () => isHarmonyGoRelay(channel),
+        peerDeviceId: channel.peerDeviceId, peerIdentityKey: channel.peerIdentityKey, memberRelayUpload: () => channel.memberRelayUpload === true, transportMode: () => channel.mode, enableLargeSecureMessages: channel.enableLargeSecureMessages?.bind(channel), maxSecureMessageBytes: () => channel.maxSecureMessageBytes ?? MAX_SECURE_MESSAGE_BYTES, sameLinkIpv6Endpoints: channel.sameLinkIpv6Endpoints?.bind(channel), lanWebAddress: channel.lanWebAddress?.bind(channel), createTransportUpgradeHost: channel.createTransportUpgradeHost?.bind(channel) },
       (message, encoded) => this.sendTo(connectionId, channel, message, encoded)
     );
     const connection = {
@@ -131964,7 +132034,20 @@ var ConnectionController = class {
       const encodedResponse = encodeMessage(response);
       const limit = connection.channel.maxSecureMessageBytes ?? MAX_SECURE_MESSAGE_BYTES;
       if (encodedResponse.byteLength <= limit) {
-        await this.deliverToChannel(connection.channel, response, encodedResponse);
+        const mobile = isHarmonyGoRelay(connection.channel);
+        const sendStart = mobile ? performance.now() : 0;
+        const hint = mobile && message.payload?.method === "harness.remote.call" && message.payload.params?.endpoint === "session/list" && response.payload?.result?.ok === true ? "session/list" : void 0;
+        await this.deliverToChannel(connection.channel, response, encodedResponse, hint);
+        // Socket submission, not delivery confirmation. Never log request data.
+        if (mobile) {
+          const kind = extractEndpoint(message);
+          const endpoint = HARMONY_RECOVERY_RPCS.has(kind) ? kind : "other";
+          if (endpoint !== "other" || encodedResponse.byteLength >= LARGE_RPC_RESPONSE_PRIORITY_THRESHOLD_BYTES) {
+            this.logger?.info("harmony relay rpc submitted", {
+              endpoint, encodedBytes: encodedResponse.byteLength, sendMs: Math.round(performance.now() - sendStart)
+            });
+          }
+        }
       } else {
         const endpoint = extractEndpoint(message);
         this.logger?.warn("host response exceeds secure channel", {
@@ -131996,9 +132079,9 @@ var ConnectionController = class {
     }
     await this.sendConnection(connection, message, encoded);
   }
-  async deliverToChannel(channel, message, encoded) {
+  async deliverToChannel(channel, message, encoded, hint) {
     if (encoded !== void 0 && channel.sendEncoded !== void 0) {
-      await channel.sendEncoded(message, encoded);
+      await channel.sendEncoded(message, encoded, hint);
     } else {
       await channel.send(message);
     }
@@ -132891,6 +132974,7 @@ function resolveWebRtcNegotiateTimeoutMs(hint) {
   return Math.min(MAX_WEBRTC_NEGOTIATE_TIMEOUT_MS, Math.max(MIN_WEBRTC_NEGOTIATE_TIMEOUT_MS, hint));
 }
 var HostServerConnection = class {
+  relayBudget = new RelaySendPacer({ burstBytes: 128 * 1024, bytesPerSecond: 288 * 1024 });
   constructor(config2, identity3, identities, api, connections, logger2, createWebSocket = (url2) => createNodeWebSocket(url2), rtcFactoryProvider, hostCapabilities = () => [], harnessVersion, onOnline, credentialRenewalPollMs = CREDENTIAL_RENEWAL_POLL_MS) {
     this.config = config2;
     this.identity = identity3;
@@ -133394,6 +133478,9 @@ var HostServerConnection = class {
             this.terminalError = void 0;
             this.logger.info("server control connection online", {
               serverVersion: payload.serverVersion,
+              relayBuild: PLUGIN_VERSION,
+              relayBudgetKiBps: this.relayBudget.bytesPerSecond / 1024,
+              relayBurstKiB: this.relayBudget.burstBytes / 1024,
               connectionSessionId: sessionId
             });
             for (const tunnel of this.tunnels.values()) tunnel.lease?.tick(true);
@@ -134154,13 +134241,17 @@ var HostServerConnection = class {
     };
     const usingDataSocket = tunnel.dataSocket !== void 0;
     const wireFrame = usingDataSocket ? encodeRelayDataFrame(createRelayDataFrame("relay", relayPayload), this.controlFrameLimits) : encodeControlFrame(createControlFrame("relay", relayPayload), this.controlFrameLimits);
-    const pacer = tunnel.relayPacer ??= new RelaySendPacer();
-    await pacer.consume(
-      Buffer.byteLength(wireFrame, "utf8"),
-      () => this.tunnels.get(tunnel.connectionId) === tunnel && tunnel.channel !== void 0 && socket.readyState === 1
-    );
-    await waitForRelayCapacity(socket);
-    if (this.tunnels.get(tunnel.connectionId) !== tunnel || tunnel.channel === void 0) {
+    const pacer = tunnel.relayPacer ??= this.relayBudget.openLane();
+    const wireBytes = Buffer.byteLength(wireFrame, "utf8");
+    const highWaterBytes = Math.max(0, 256 * 1024 - wireBytes);
+    const alive = () => this.tunnels.get(tunnel.connectionId) === tunnel && tunnel.channel !== void 0 && !tunnel.channel.closed && socket.readyState === 1 && (tunnel.dataSocket ?? this.socket) === socket;
+    // Drain a stalled socket outside the shared queue. Recheck after admission
+    // since several lanes can use the same control WebSocket.
+    do {
+      await waitForRelayCapacity(socket, { highWaterBytes, alive });
+      await pacer.consume(wireBytes, alive);
+    } while ((socket.bufferedAmount ?? 0) > highWaterBytes);
+    if (!alive()) {
       throw new Error("Relay tunnel closed");
     }
     if (usingDataSocket) {
@@ -134454,6 +134545,15 @@ var TERMINAL_AUTH_ERRORS = /* @__PURE__ */ new Set([
   "TOKEN_EXPIRED"
 ]);
 var LARGE_RPC_RESPONSE_PRIORITY_THRESHOLD_BYTES = 32 * 1024;
+var HARMONY_RECOVERY_RPCS = new Set([
+  "session/list", "session/page", "session/events", "session/history", "session/projections",
+  "harness.remote.transfer.read", "models/catalog", "pluginManager/listBundles", "settings/describe"
+]);
+function isHarmonyGoRelay(channel) {
+  // Go also registers HarmonyOS as dsh-app-android. This is a payload
+  // compatibility hint only, never an authorization or trust decision.
+  return channel.mode === "Relay" && channel.tunnel?.peer?.name === "DSH App (HarmonyOS)";
+}
 var ServerNoiseChannel = class {
   constructor(tunnel, transmit, onClose, mode2, createTransportUpgradeHost, reorderOptions) {
     this.tunnel = tunnel;
@@ -134589,14 +134689,35 @@ var ServerNoiseChannel = class {
     if (this.closed) throw new Error("secure channel is closed");
     await this.sendEncoded(message, encodeMessage(message));
   }
-  async sendEncoded(message, encoded) {
+  firstCatalogQueued = false;
+  firstChatQueued = false;
+  async sendEncoded(message, encoded, hint) {
     if (this.closed) throw new Error("secure channel is closed");
-    const priority = this.mode === "Relay" && (message.type !== "rpc.response" || encoded.byteLength <= LARGE_RPC_RESPONSE_PRIORITY_THRESHOLD_BYTES) ? "high" : "normal";
+    const mobile = isHarmonyGoRelay(this);
+    // HarnessRemoteBridge.pump awaits each publish before reading the next item
+    // on that stream. Large baselines can yield to unrelated small frames, but
+    // a delta or close on their own stream can never pass the baseline.
+    const streamFrame = mobile && message.type === "event" && message.payload?.event === "harness.remote.frame";
+    const short = encoded.byteLength <= LARGE_RPC_RESPONSE_PRIORITY_THRESHOLD_BYTES;
+    let priority = this.mode === "Relay" && (short || message.type !== "rpc.response" && !streamFrame) ? "high" : "normal";
+    if (mobile && hint === "session/list" && !this.firstCatalogQueued) {
+      this.firstCatalogQueued = true;
+      if (!short && encoded.byteLength <= 1024 * 1024) priority = "opening";
+    }
+    const value = streamFrame && message.payload.data?.value;
+    if (!this.firstChatQueued && value?.type === "snapshot" && Array.isArray(value.records) && typeof value.hasMore === "boolean" && Number.isSafeInteger(value.cursor)) {
+      this.firstChatQueued = true;
+      if (!short && encoded.byteLength <= 1024 * 1024) priority = "opening";
+    }
     await this.sends.run(encoded.byteLength, async () => {
       try {
         if (this.closed) throw new Error("secure channel is closed");
         if (this.tunnel.lease && !this.tunnel.lease.valid()) throw new Error("Control lease expired");
-        for (const plaintext of this.outgoing.encode(encoded)) {
+        const fragments = this.outgoing.encode(encoded);
+        for (const [index, plaintext] of fragments.entries()) {
+          if (index > 0 && priority !== "high" && mobile && isHarmonyGoRelay(this) && (this.sends.highQueue.length || this.sends.normalQueue[0]?.opening)) {
+            await this.sends.yieldToMobileTraffic(LARGE_RPC_RESPONSE_PRIORITY_THRESHOLD_BYTES, priority === "normal");
+          }
           if (this.closed) throw new Error("Secure channel closed");
           const ciphertext = this.tunnel.noise.encrypt(plaintext);
           const frameCounter = Number(this.tunnel.noise.sendingCounter() - 1n);
@@ -135276,6 +135397,40 @@ function transformSessionListResult(result, transform2) {
     };
   }
   return result;
+}
+// Keyed by the already sanitized, archive-filtered result. Reuse the view only
+// for the lifetime of the upstream scan; never change the shared rows in place.
+var harmonyCatalogViews = new WeakMap();
+function harmonyCatalogView(result) {
+  if (!result?.ok) return result;
+  const hit = harmonyCatalogViews.get(result);
+  if (hit) return hit;
+  const view = transformSessionListResult(result, (rows) => rows.map((row) => {
+    const hints = row?.projections;
+    if (!isRecord31(hints?.values) || row.running || row.agentAvailable || hints.kind === "sequenced") return row;
+    if (hints.kind !== "cached" && row.agentAvailable !== false) return row;
+    const original = hints.values;
+    // Go reads titles from projections, not the top-level field. Keep every
+    // row, sequence, permission, approval, inbox and subagent hint intact.
+    const title = !nonEmptyTitle(original.title) && nonEmptyTitle(row.title) && Buffer.byteLength(row.title) <= 4096 ? row.title : void 0;
+    if (!title && !("turnOutline" in original || "contextPressure" in original || "sessionStats" in original)) return row;
+    const { turnOutline, contextPressure, sessionStats, ...values } = original;
+    // Keep the exact searchable previews. Omitting these can trigger up to 30
+    // projection reads and impair search on older entries below that cutoff.
+    if (Array.isArray(turnOutline)) {
+      const previews = turnOutline.flatMap((turn) => {
+        const preview = {};
+        if (typeof turn?.prompt === "string") preview.prompt = turn.prompt;
+        if (typeof turn?.response === "string") preview.response = turn.response;
+        return preview.prompt || preview.response ? [preview] : [];
+      });
+      if (previews.length) values.turnOutline = previews;
+    }
+    if (title) values.title = title;
+    return { ...row, projections: { ...hints, values } };
+  }));
+  harmonyCatalogViews.set(result, view);
+  return view;
 }
 function withSessionRowTitle(session2) {
   if (!isRecord31(session2) || typeof session2.title === "string" && session2.title !== "") return session2;
@@ -136005,6 +136160,11 @@ var HarnessRemoteBridge = class {
   }
   compactHistoryEnabled = false;
   filterHistoryTools = false;
+  // Both transports speak to the same Go chat UI. This is a presentation
+  // policy only: never infer Relay quotas, identity or grants from it.
+  usesGoView() {
+    return this.workspaceReadTransport?.goLan === true || this.workspaceReadTransport?.harmonyRelay?.() === true;
+  }
   lifetime = new AbortController();
   workspaceDownloads = new WorkspaceDownloadPeer(
     (endpoint, args) => this.call({ endpoint: `workspaceFiles/${endpoint}`, payload: { args } }, true, { additional: false }),
@@ -136154,7 +136314,7 @@ var HarnessRemoteBridge = class {
       controller.abort(new DOMException("The operation was aborted due to timeout", "TimeoutError"));
     }, timeoutMs);
     timer2.unref?.();
-    const signal = AbortSignal.any([this.lifetime.signal, controller.signal]);
+    const signal = AbortSignal.any([this.lifetime.signal, controller.signal, ...(options?.signal ? [options.signal] : [])]);
     const invalidatesSessionList = SESSION_LIST_INVALIDATING_ENDPOINTS.has(params.endpoint);
     let dispatchedInvalidatingCall = false;
     let promptSessionId;
@@ -136218,7 +136378,16 @@ var HarnessRemoteBridge = class {
         } catch {
         }
       }
-      const result = params.endpoint === "directoryPicker/list" && needsDirectoryFallback(nativeResult) ? await this.directoryList(params.payload, signal) : filterRemotePluginInventory(params.endpoint, nativeResult);
+      let result = params.endpoint === "directoryPicker/list" && needsDirectoryFallback(nativeResult) ? await this.directoryList(params.payload, signal) : filterRemotePluginInventory(params.endpoint, nativeResult);
+      if (params.endpoint === "pluginManager/listBundles" && this.usesGoView() && result.ok && Array.isArray(result.value)) {
+        result = { ...result, value: result.value.map(harmonyBundleSummary) };
+      }
+      if (params.endpoint === "session/projections" && this.usesGoView() && result.ok && isRecord32(result.value?.values)) {
+        // Go reads task timeline, not the desktop model-context inspector.
+        // Leave every other key, including full search/feedback data, intact.
+        const { systemSections, contextTimeline, contextHeaders, ...values } = result.value.values;
+        result = { ...result, value: { ...result.value, values } };
+      }
       const durationMs = Math.round(performance.now() - startedAt);
       this.logger?.debug("harness remote call ok", {
         endpoint: params.endpoint,
@@ -136228,12 +136397,13 @@ var HarnessRemoteBridge = class {
         return { ...result, value: { ...result.value, canCreateDirectory: true } };
       }
       const archivedSessionIds = params.endpoint === "session/list" && sessionListLookup === void 0 ? readArchivedSessionIdsSafe(this.readArchivedSessionIds) : void 0;
-      const filteredResult = sessionListLookup !== void 0 ? result : filterSessionListProjections(
+      let filteredResult = sessionListLookup !== void 0 ? result : filterSessionListProjections(
         params.endpoint,
         result,
         params.endpoint === "session/list" ? { archivedSessionIds, archivedFilter: effectiveArchivedFilter } : void 0
       );
       if (params.endpoint === "session/list") {
+        if (this.usesGoView()) filteredResult = harmonyCatalogView(filteredResult);
         const cache = sessionListLookup?.cache ?? "miss";
         const logFields = {
           durationMs,
@@ -136434,7 +136604,7 @@ var HarnessRemoteBridge = class {
     const params = transferIdSchema3.parse(input4);
     return { closed: this.transfers.close(params.transferId), transferId: params.transferId };
   }
-  async openStream(input4) {
+  async openStream(input4, options) {
     const params = streamOpenSchema3.parse(input4);
     const hive = params.endpoint === "agentBackends/watch" ? this.hive : void 0;
     if (!hive) this.assertAllowed(params.endpoint);
@@ -136465,11 +136635,19 @@ var HarnessRemoteBridge = class {
     }
     this.lifetime.signal.throwIfAborted();
     const controller = new AbortController();
-    const signal = AbortSignal.any([this.lifetime.signal, controller.signal]);
+    const signal = AbortSignal.any([this.lifetime.signal, controller.signal, ...(options?.signal ? [options.signal] : [])]);
     this.streams.set(params.streamId, { controller, hive: hive !== void 0 });
     let source;
     try {
       let payload = normalizeWorkspaceChangesPayload(params.endpoint, params.payload, this.harnessVersion);
+      if (params.endpoint === "session/follow" && this.usesGoView() && journalSessionId(payload) !== void 0) {
+        const request = payload.args.request;
+        // Only the stock Go chat window. The Host chooses a legal boundary and
+        // preserves cursor/hasMore; explicit history and gap repair are unchanged.
+        if (request.maxMessages === 500 && request.turnWindow?.minMessages === 50 && request.turnWindow.minTurns === 2) {
+          payload = { args: { request: { ...request, maxMessages: 12, turnWindow: { ...request.turnWindow, minMessages: 6 } } } };
+        }
+      }
       const messageFileWatch = params.endpoint === "workspaceFiles/changes" && isMessageFilePath(typertArgsEnvelope(record14(payload)).path);
       if (messageFileWatch) {
         payload = await this.resolveMessageFilePayload(payload, params.endpoint, signal);
@@ -136479,7 +136657,7 @@ var HarnessRemoteBridge = class {
         payload = await this.assertNativeWorkspaceFileCall(params.endpoint, payload, signal);
       }
       signal.throwIfAborted();
-      source = virtualSource ?? await (params.endpoint === "terminal/follow" && this.terminalCarrier !== void 0 ? this.terminalCarrier.open(params.payload, signal) : this.gateway.open(params.endpoint, payload, signal));
+      source = virtualSource ?? await (params.endpoint === "terminal/follow" && this.terminalCarrier !== void 0 ? this.terminalCarrier.open(params.payload, signal) : this.gateway.open(params.endpoint, payload, signal, options?.uplink));
       signal.throwIfAborted();
     } catch (error62) {
       this.streams.delete(params.streamId);
@@ -136498,7 +136676,8 @@ var HarnessRemoteBridge = class {
       historyFollow,
       params.transferFrames,
       params.endpoint === "$events",
-      sessionId
+      sessionId,
+      params.endpoint
     );
     return { opened: true, streamId: params.streamId };
   }
@@ -136650,7 +136829,7 @@ var HarnessRemoteBridge = class {
       yield frame;
     }
   }
-  async pump(streamId, source, signal, historyFollow = false, transferFrames = false, forwardedEvents = false, sessionId) {
+  async pump(streamId, source, signal, historyFollow = false, transferFrames = false, forwardedEvents = false, sessionId, endpoint) {
     let reason = "completed";
     let failure4;
     let closedNotified = false;
@@ -136715,19 +136894,39 @@ var HarnessRemoteBridge = class {
             }
           }
         }
-        const frame = {
-          streamId,
-          hasValue: true,
-          ...value === void 0 ? {} : { value: historyFollow && this.compactHistoryEnabled && isCompactSnapshot(value) ? compactHistory(value, this.filterHistoryTools) : value }
-        };
+        let outgoing = historyFollow && this.compactHistoryEnabled && isCompactSnapshot(value) ? compactHistory(value, this.filterHistoryTools) : value;
+        if ((historyFollow && isCompactSnapshot(value) || endpoint === "session/control" && value?.type === "baseline") && this.usesGoView()) {
+          outgoing = harmonyOpeningFrame(outgoing);
+        }
+        const frame = { streamId, hasValue: true, ...outgoing === void 0 ? {} : { value: outgoing } };
+        // The local computer mux frames this value itself. Keep all Remote
+        // policies above, but do not encode it into the Relay's 4 MiB envelope.
+        if (this.workspaceReadTransport?.goLan === true) {
+          if (endpoint === 'session/control' && outgoing?.type === 'projection' && Array.isArray(outgoing.changes)) {
+            // The phone decodes this socket in order. Do not put a copy of
+            // the desktop context inspector in front of each assistant chunk.
+            const changes = outgoing.changes.filter(change => change?.key !== 'systemSections' && change?.key !== 'contextTimeline' && change?.key !== 'contextHeaders');
+            if (changes.length !== outgoing.changes.length) frame.value = { ...outgoing, changes };
+          } else if (historyFollow && outgoing?.type === 'event' && outgoing.event?.type === 'request/header') {
+            frame.value = { ...outgoing, event: requestHeaderEvent(outgoing.event) };
+          }
+          await this.publish("harness.remote.frame", frame);
+          continue;
+        }
         const eventMessage = createEvent("harness.remote.frame", frame);
         const encodedEvent = encodeMessage(eventMessage);
+        const measure = encodedEvent.byteLength > LARGE_RPC_RESPONSE_PRIORITY_THRESHOLD_BYTES && this.workspaceReadTransport?.harmonyRelay?.();
+        const started = measure ? performance.now() : 0;
         if (encodedEvent.byteLength > MAX_SECURE_MESSAGE_BYTES) {
           if (!transferFrames) throw new Error("Oversized Harness Remote frame");
           await this.transferStreamFrame(frame, signal);
         } else {
           await publishWithEncoded(this.publish, "harness.remote.frame", frame, { message: eventMessage, bytes: encodedEvent });
         }
+        if (measure) this.logger?.info("harmony relay stream submitted", {
+          endpoint: ["session/control", "session/follow", "$events"].includes(endpoint) ? endpoint : "other",
+          encodedBytes: encodedEvent.byteLength, sendMs: Math.round(performance.now() - started)
+        });
       }
       if (signal.aborted) reason = "cancelled";
     } catch (error62) {
@@ -137302,6 +137501,51 @@ function filterHarnessModelCatalog(value) {
     ...Array.isArray(value.routableProviders) && { routableProviders: value.routableProviders.filter((id7) => !isBotAgentProvider(id7)) },
     ...Array.isArray(value.failures) && { failures: value.failures.filter(keep) }
   };
+}
+// Go's control hub and chat snapshot consume a subset of desktop projections.
+// Only project opening frames here. Never rewrite commands, live replacements,
+// explicit page reads, or the stored journal.
+var HARMONY_LIVE_KEYS = new Set([...SESSION_PROJECTION_WHITELIST, "conversationContinuation", "plan", "todos", "goal", "timeline", "contextBreakdown", "approvals", "pendingInput", "messageFeedback", "actionCards"]);
+var HARMONY_USAGE_FIELDS = new Map([
+  ["contextPressure", ["pressureTokens", "projectedTokens", "contextWindow"]],
+  ["contextBreakdown", ["systemTokens", "toolsTokens", "messageTokens"]],
+  ["sessionStats", ["turns", "llmMs", "toolMs"]]
+]);
+function harmonyLiveBlock(block) {
+  if (!isRecord32(block?.values)) return block;
+  const values = Object.fromEntries(Object.entries(block.values).flatMap(([key, value]) => {
+    if (key === "turnOutline") return [];
+    const fields = HARMONY_USAGE_FIELDS.get(key);
+    if (fields && isRecord32(value)) return [[key, Object.fromEntries(fields.filter((field) => Object.hasOwn(value, field)).map((field) => [field, value[field]]))]];
+    if (!HARMONY_LIVE_KEYS.has(key) && Buffer.byteLength(JSON.stringify(value) ?? "") > MAX_UNKNOWN_PROJECTION_BYTES) return [];
+    return [[key, value]];
+  }));
+  return { ...block, values };
+}
+function harmonyOpeningFrame(frame) {
+  if (frame.type === "baseline" && isRecord32(frame.value?.projections)) {
+    const projections = Object.fromEntries(Object.entries(frame.value.projections).map(([id, block]) => [id, harmonyLiveBlock(block)]));
+    return { ...frame, value: { ...frame.value, projections } };
+  }
+  if (frame.type !== "snapshot") return frame;
+  const result = { ...frame };
+  if (frame.projections) result.projections = harmonyLiveBlock(frame.projections);
+  // request/header is invisible to Go. Reuse the upstream header-only filter,
+  // keeping every sequence, actual user/assistant message, tool result and cursor.
+  if (Array.isArray(frame.records)) result.records = frame.records.map((item) => item?.event?.type === "request/header" ? { ...item, event: requestHeaderEvent(item.event) } : item);
+  return result;
+}
+// Inline images are optional in Go's PluginDisplayMeta. Do not alter original
+// metadata or change the existing remote plugin visibility/permission checks.
+function harmonyBundleSummary(bundle) {
+  const trim = (entry) => {
+    const icon = entry?.meta?.icon;
+    if (typeof icon !== "string" || icon.length <= 2048 || !icon.startsWith("data:image/")) return entry;
+    const { icon: skipped, ...meta } = entry.meta;
+    return { ...entry, meta };
+  };
+  const result = trim(bundle);
+  return Array.isArray(result?.rows) ? { ...result, rows: result.rows.map(trim) } : result;
 }
 function filterRemotePluginInventory(endpoint, result) {
   if (!result.ok) return result;
@@ -140109,6 +140353,8 @@ var HiveHost = class {
 
 // packages/plugin/src/service.ts
 var CODEX_STARTUP_GRACE_MS = 1500;
+import { createGoCarrier } from '../go-lan/carrier.mjs';
+import { createGoRuntime } from '../go-lan/runtime.mjs';
 var HostPluginRuntime = class {
   constructor(config2, identities, logger2, localGateway, _reserved, terminalSpawner, pluginRoutes, schedule, transferServices, resolveDshWeb, codexStartupGraceMs = CODEX_STARTUP_GRACE_MS, attachmentHostPath, modelShareFactory, readArchivedSessionIds, remoteSettingsEntryId, rpcCatalog) {
     this.config = config2;
@@ -140117,6 +140363,8 @@ var HostPluginRuntime = class {
     this.localGateway = localGateway;
     this.terminalSpawner = terminalSpawner;
     this.pluginRoutes = pluginRoutes;
+    this.goRemoteEntryId = remoteSettingsEntryId;
+    this.goAttachmentHostPath = attachmentHostPath;
     this.schedule = schedule;
     this.codexStartupGraceMs = codexStartupGraceMs;
     this.modelShareFactory = modelShareFactory;
@@ -140263,7 +140511,7 @@ var HostPluginRuntime = class {
         this.attention.createHarnessBridgeObserver(),
         this.sessionListCache,
         this.turnDiff,
-        { mode: context.transportMode, member: context.memberRelayUpload },
+        { mode: context.transportMode, member: context.memberRelayUpload, harmonyRelay: context.harmonyRelay },
         this.readArchivedSessionIds,
         void 0,
         () => this.remoteRpcAllowlist,
@@ -140500,6 +140748,14 @@ var HostPluginRuntime = class {
       attentionHarnessVersion = await readHarnessDistributionVersion();
       if (this.closed) return;
     }
+    if (this.goLan) {
+      this.harnessVersion ??= attentionHarnessVersion;
+      await this.goLan.start();
+      if (this.closed) return;
+      const state = await this.goLan.control('status', {}).catch(() => undefined);
+      this.logger.info('Go LAN startup', { build: PLUGIN_VERSION, enabled: state?.enabled, listening: state?.listening, available: !!state && !state.error, numberedInvites: this.goLan.numberedInvites });
+      if (this.closed) return;
+    }
     this.attention.start(attentionHarnessVersion);
     this.attention.startBotFeed();
     const timedOut = await waitForStartupGrace(
@@ -140538,6 +140794,66 @@ var HostPluginRuntime = class {
   currentIdentity() {
     if (this.identity === void 0) throw new Error("remote runtime has not started");
     return this.identity;
+  }
+  attachGoLan(load) {
+    if (this.goLan) throw new Error('LAN runtime already attached');
+    this.goLan = createGoRuntime({
+      load, directory: this.identities.directory, version: PLUGIN_VERSION, hostVersion: () => this.harnessVersion,
+      allowed: () => !this.closed && !!this.identity && this.localGateway?.supportsCarrier === true && this.config.hostControl?.enabled !== false,
+      identity: () => {
+        const { deviceId, name: hostName, publicKey } = this.currentIdentity();
+        return { deviceId, name: hostName, publicKey };
+      },
+      createNoise: () => {
+        const host = this.currentIdentity();
+        return new NqHandshake(noiseIk(), {
+          initiator: false, prologue: new TextEncoder().encode('dsh-go-gateway/1'),
+          s: { secretKey: requireKey(host.privateKey, 'host key'), publicKey: requireKey(host.publicKey, 'host public key') },
+          cipher: chachaPoly, hash: sha256H, rng: randomBytes
+        });
+      },
+      createCarrier: id => this.createGoLanCarrier(id),
+      WebSocketServer: import_websocket_server.default,
+      onPairFailure: category => this.logger.info('Go LAN pairing rejected', { category }),
+      onTraffic: fields => this.logger.info('Go LAN mux', fields),
+      warn: code => this.logger.warn('Go LAN adapter unavailable', { code })
+    });
+  }
+  async goLanControl(action, input) {
+    if (!this.goLan || this.closed) throw new ClientModeError('METHOD_NOT_ALLOWED', 'Use the local desktop.');
+    return this.goLan.control(action, input);
+  }
+  async syncGoLanPolicy(enabled) {
+    if (!this.goLan || this.closed) return;
+    this.config.hostControl = { enabled };
+    if (enabled) await this.goLan.start();
+    else await this.goLan.reset();
+  }
+  createGoLanCarrier(deviceId) {
+    if (this.closed || this.config.hostControl?.enabled === false) throw new Error('Remote is disabled');
+    const gateway = this.localGateway?.createPeer?.({ interactions: 'answer' });
+    if (!gateway?.supportsCarrier || !isValidOwnerPeer(gateway.peer, 'answer')) {
+      tryDisposePeer(gateway);
+      throw new Error('An independent Host Peer is required');
+    }
+    return createGoCarrier(publish => new HarnessRemoteBridge(
+      gateway, publish, this.logger, this.harnessVersion,
+      new TerminalPolicy(() => false, `go-lan:${deviceId}`, new Map()),
+      void 0, void 0, void 0, void 0, this.goAttachmentHostPath,
+      this.attention.createHarnessBridgeObserver(), this.sessionListCache, this.turnDiff,
+      { mode: () => 'LAN', goLan: true, member: () => false, harmonyRelay: () => false },
+      this.readArchivedSessionIds, void 0, void 0, this.goRemoteEntryId, () => false
+    ), {
+      // Allow only references observed by this Peer in this very session.
+      // resolveMessageFilePayload must resolve the exact opaque path. Neither
+      // a raw file path nor a relative resource is an attachment capability.
+      isMessageRead: (endpoint, payload) => {
+        const args = payload?.args;
+        return (endpoint === 'workspaceFiles/read' || endpoint === 'workspaceFiles/readBytes' ||
+          endpoint === 'workspaceFiles/readAll' || endpoint === 'workspaceFiles/stat' || OFFICE_RENDER_ENDPOINTS.has(endpoint)) &&
+          isMessageFilePath(args?.path) && args.baseFile === void 0 && args.options?.baseFile === void 0;
+      }
+    });
   }
   acceptAuthenticatedPeer(channel) {
     this.currentIdentity();
@@ -140652,6 +140968,7 @@ var HostPluginRuntime = class {
     return result;
   }
   async recoverHostIdentity(reset) {
+    await this.goLan?.reset();
     const identity3 = await this.identities.reset(this.config.deviceName, { authorizationReset: reset });
     const oldConnection = this.serverConnection;
     this.identity = identity3;
@@ -140659,10 +140976,12 @@ var HostPluginRuntime = class {
     this.serverConnection = this.createServerConnection(identity3);
     this.initializePairing();
     await oldConnection?.stop();
+    await this.goLan?.start();
     this.logger.info("Rotated revoked Host identity before account authorization");
     return identity3;
   }
   async clearHostAuthorization() {
+    await this.goLan?.reset();
     await this.pairing?.discard();
     this.pairing = void 0;
     await this.serverConnection?.stop();
@@ -140769,6 +141088,7 @@ var HostPluginRuntime = class {
       clearImmediate(this.acpStartImmediate);
       this.acpStartImmediate = void 0;
     }
+    await this.goLan?.close().catch(() => this.logger.warn('Go LAN adapter shutdown failed', { code: 'LAN_STOP_FAILED' }));
     this.pairing?.close();
     this.turnDiff.close();
     await this.attention.close();
@@ -142626,6 +142946,7 @@ async function activate(ctx, readConfig, entryId, requireRemoteEvents = false, p
         entryId,
         new RemoteRpcCatalog(ctx)
       );
+      if (!requireRemoteEvents && connection && resolveLogProfileName(ctx) === 'desktop') nextRuntime.attachGoLan();
       let nextClientRuntime;
       if (nextConfig.serverUrl !== void 0 && connection !== void 0) {
         const clientIdentities = new IdentityStore({
@@ -142787,9 +143108,11 @@ async function activate(ctx, readConfig, entryId, requireRemoteEvents = false, p
         current = resolveConfig(settingsBinding?.get() ?? readConfig());
       } catch {
         runtime?.setRemoteRpcAllowlist?.([], [], false);
+        void runtime?.syncGoLanPolicy(false).catch(() => {});
         return;
       }
       liveHostControlEnabled = current.hostControl?.enabled !== false;
+      void runtime?.syncGoLanPolicy(liveHostControlEnabled).catch(() => {});
       liveModelShareEnabled = current.modelShare.enabled;
       runtime?.setRemoteRpcAllowlist?.(current.remoteRpcAllowlist, current.remoteRpcPluginGrants, current.dsBotEnabled);
       if (!liveModelShareEnabled || !liveHostControlEnabled) {

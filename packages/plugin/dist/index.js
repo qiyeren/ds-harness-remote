@@ -76903,7 +76903,7 @@ function parseIpv6(value) {
 }
 
 // packages/plugin/src/version.ts
-var PLUGIN_VERSION = "0.6.12+lan.5";
+var PLUGIN_VERSION = "0.6.12+lan.6";
 
 // packages/plugin/src/server-api.ts
 var TERMINAL_CONTROL_CHARACTERS = /[\u0000-\u001f\u007f-\u009f]/u;
@@ -135272,14 +135272,59 @@ function filterSessionProjections(session2) {
 function trimSessionCatalogRows(endpoint, items, archivedSet) {
   if (endpoint !== "session/list" || items.length <= SESSION_LIST_ROW_BUDGET) return items;
   const roots = items.filter(isListableRemoteSession);
-  const kept = roots.length > 0 ? roots : items;
-  if (kept.length <= SESSION_LIST_ROW_BUDGET) return kept;
-  return kept.slice().sort((left, right) => {
+  const rank = (left, right) => {
     const leftArchived = isArchivedRow(left, archivedSet) ? 1 : 0;
     const rightArchived = isArchivedRow(right, archivedSet) ? 1 : 0;
     if (leftArchived !== rightArchived) return leftArchived - rightArchived;
     return updatedAtOf(right) - updatedAtOf(left);
-  }).slice(0, SESSION_LIST_ROW_BUDGET);
+  };
+  const children = items.filter(row => row?.origin === 'subagent');
+  if (!children.length) {
+    const kept = roots.length ? roots : items;
+    return kept.length <= SESSION_LIST_ROW_BUDGET ? kept : kept.slice().sort(rank).slice(0, SESSION_LIST_ROW_BUDGET);
+  }
+  // Go looks up running on the child summary, not on the parent's catalog.
+  // Select only from already archive-filtered rows. A shared ancestor (or
+  // malformed cycle) is visited once, even with many concurrent children.
+  const byId = new Map(items.map(row => [row?.sessionId, row]));
+  const selected = new Set();
+  for (const child of children) {
+    if (!child.running) continue;
+    let row = child;
+    while (row && !selected.has(row)) {
+      selected.add(row);
+      row = row.parentSessionId ? byId.get(row.parentSessionId) : undefined;
+    }
+  }
+  if (roots.length + selected.size > SESSION_LIST_ROW_BUDGET) roots.sort(rank);
+  for (const row of roots) {
+    if (selected.size >= SESSION_LIST_ROW_BUDGET) break;
+    selected.add(row);
+  }
+  const out = roots.filter(row => selected.has(row));
+  let remaining = 512 * 1024;
+  const append = row => {
+    const { sessionId, parentSessionId, origin, updatedAt, running, agentAvailable, blank, cwd, workspaceId, projections } = row;
+    const summary = { sessionId, parentSessionId, origin, updatedAt, running, agentAvailable, blank, cwd, workspaceId, title: row.title, name: row.name };
+    if (projections?.values) {
+      const { title, subagent, subagentTiming, subagentCatalog, modelSelection } = projections.values;
+      const values = { title: title ?? row.title, subagent, subagentTiming, modelSelection };
+      if (selected.has(row)) values.subagentCatalog = subagentCatalog;
+      summary.projections = { kind: projections.kind, asOfSeq: projections.asOfSeq, values };
+    }
+    const bytes = Buffer.byteLength(JSON.stringify(summary)) + 1;
+    if (!selected.has(row) && bytes > remaining) return;
+    remaining -= bytes;
+    out.push(summary);
+  };
+  for (const child of children) if (selected.has(child)) append(child);
+  if (remaining > 0 && out.length < SESSION_LIST_ROW_BUDGET) {
+    for (const child of children.sort(rank)) {
+      if (remaining < 128 || out.length >= SESSION_LIST_ROW_BUDGET) break;
+      if (!selected.has(child)) append(child);
+    }
+  }
+  return out;
 }
 function isListableRemoteSession(session2) {
   return isRecord31(session2) && session2.parentSessionId === void 0 && session2.origin === void 0;

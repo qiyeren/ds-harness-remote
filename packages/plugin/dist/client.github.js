@@ -1781,6 +1781,18 @@ Minimum version required to store current data is: ` + bestVersion + `.
   init_page_globals();
   var localeNamespace = "ds-harness-remote", en = {
     goLanTitle: "LAN direct connection",
+    goLanRoots: "Extra read-only folders",
+    goLanRootsHint: "Let connected Go app users read these folders on this computer. They are always read-only; LAN access does not need to be on.",
+    goLanRootPath: "Folder path on this computer",
+    goLanRootPathPlaceholder: "Enter an absolute folder path",
+    goLanAddRoot: "Add folder",
+    goLanRootsLoading: "Loading extra folders\u2026",
+    goLanRootsLoadFailed: "Could not read extra folders.",
+    goLanRootAddFailed: "Could not add the folder. Check that the path is an absolute folder on this computer.",
+    goLanRootRemoveFailed: "Could not remove the folder.",
+    goLanNoRoots: "No extra folders added.",
+    goLanRemoveRoot: "Remove",
+    goLanRemoveRootAria: "Remove {path}",
     goLanStorageFailed: "LAN permissions could not be saved. Old permissions may return after a restart. Check local storage before continuing.",
     goLanHostDisabled: "Allow remote control of this computer first.",
     goLanChoose: "Choose a trusted interface on the phone’s network",
@@ -2334,6 +2346,18 @@ If a code was sent, recover the original submission without changing it.`,
     modelShareBorrowStatusHostDisabled: "This device is not sharing models. Ask its owner to enable remote control and model sharing, and add a shared model. Then refresh here."
   }, zh = {
     goLanTitle: "\u5C40\u57DF\u7F51\u76F4\u8FDE",
+    goLanRoots: "额外只读目录",
+    goLanRootsHint: "允许已连接的 Go 应用用户读取这台电脑上的这些目录。这些目录始终只读，无需开启局域网直连。",
+    goLanRootPath: "这台电脑上的目录路径",
+    goLanRootPathPlaceholder: "输入绝对目录路径",
+    goLanAddRoot: "添加目录",
+    goLanRootsLoading: "正在读取额外目录…",
+    goLanRootsLoadFailed: "无法读取额外目录。",
+    goLanRootAddFailed: "无法添加目录，请检查该路径是否为这台电脑上的绝对目录路径。",
+    goLanRootRemoveFailed: "无法移除目录。",
+    goLanNoRoots: "尚未添加额外目录。",
+    goLanRemoveRoot: "移除",
+    goLanRemoveRootAria: "移除 {path}",
     goLanStorageFailed: "局域网授权未能保存，重启后旧授权可能恢复。请先检查本地存储。",
     goLanHostDisabled: "请先允许远程控制这台电脑。",
     goLanChoose: "请选择与手机同网的可信网卡",
@@ -2887,6 +2911,18 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     modelShareBorrowStatusHostDisabled: "\u8FDC\u7A0B\u4E3B\u673A\u5F53\u524D\u672A\u5171\u4EAB\u6A21\u578B\u3002\u8BF7\u5728\u5BF9\u7AEF\u4E3B\u673A\u542F\u7528\u6B64\u529F\u80FD\u5E76\u6DFB\u52A0\u6A21\u578B\uFF0C\u7136\u540E\u5728\u6B64\u5237\u65B0\u3002"
   }, ru = {
     goLanTitle: "\u041F\u0440\u044F\u043C\u043E\u0435 LAN-\u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u0435",
+    goLanRoots: "Дополнительные папки только для чтения",
+    goLanRootsHint: "Разрешите подключённым пользователям приложения Go читать эти папки на этом компьютере. Они всегда доступны только для чтения; доступ по LAN включать не нужно.",
+    goLanRootPath: "Путь к папке на этом компьютере",
+    goLanRootPathPlaceholder: "Введите абсолютный путь к папке",
+    goLanAddRoot: "Добавить папку",
+    goLanRootsLoading: "Загрузка дополнительных папок…",
+    goLanRootsLoadFailed: "Не удалось прочитать список дополнительных папок.",
+    goLanRootAddFailed: "Не удалось добавить папку. Проверьте, что указан абсолютный путь к папке на этом компьютере.",
+    goLanRootRemoveFailed: "Не удалось удалить папку.",
+    goLanNoRoots: "Дополнительные папки не добавлены.",
+    goLanRemoveRoot: "Удалить",
+    goLanRemoveRootAria: "Удалить {path}",
     goLanStorageFailed: "Не удалось сохранить доступ по LAN. После перезапуска могут вернуться прежние разрешения. Проверьте локальное хранилище.",
     goLanHostDisabled: "Сначала разрешите удалённое управление этим компьютером.",
     goLanChoose: "Выберите доверенную сеть телефона",
@@ -3440,6 +3476,18 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     modelShareBorrowStatusHostDisabled: "\u0423\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u043E \u043D\u0435 \u0434\u0435\u043B\u0438\u0442\u0441\u044F \u043C\u043E\u0434\u0435\u043B\u044F\u043C\u0438. \u041F\u043E\u043F\u0440\u043E\u0441\u0438\u0442\u0435 \u0432\u043B\u0430\u0434\u0435\u043B\u044C\u0446\u0430 \u0432\u043A\u043B\u044E\u0447\u0438\u0442\u044C \u0443\u0434\u0430\u043B\u0451\u043D\u043D\u043E\u0435 \u0443\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u0435 \u0438 \u043E\u0431\u0449\u0438\u0439 \u0434\u043E\u0441\u0442\u0443\u043F \u043A \u043C\u043E\u0434\u0435\u043B\u044F\u043C, \u0434\u043E\u0431\u0430\u0432\u0438\u0442\u044C \u043C\u043E\u0434\u0435\u043B\u044C, \u0437\u0430\u0442\u0435\u043C \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u0435 \u0441\u043F\u0438\u0441\u043E\u043A."
   }, uk = {
     goLanTitle: "\u041F\u0440\u044F\u043C\u0435 LAN-\u043F\u0456\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u043D\u044F",
+    goLanRoots: "Додаткові папки лише для читання",
+    goLanRootsHint: "Дозвольте підключеним користувачам застосунку Go читати ці папки на цьому комп’ютері. Вони завжди доступні лише для читання; доступ через LAN вмикати не потрібно.",
+    goLanRootPath: "Шлях до папки на цьому комп’ютері",
+    goLanRootPathPlaceholder: "Введіть абсолютний шлях до папки",
+    goLanAddRoot: "Додати папку",
+    goLanRootsLoading: "Завантаження додаткових папок…",
+    goLanRootsLoadFailed: "Не вдалося прочитати список додаткових папок.",
+    goLanRootAddFailed: "Не вдалося додати папку. Перевірте, що вказано абсолютний шлях до папки на цьому комп’ютері.",
+    goLanRootRemoveFailed: "Не вдалося прибрати папку.",
+    goLanNoRoots: "Додаткових папок ще немає.",
+    goLanRemoveRoot: "Прибрати",
+    goLanRemoveRootAria: "Прибрати {path}",
     goLanStorageFailed: "Не вдалося зберегти доступ через LAN. Після перезапуску можуть повернутися старі дозволи. Перевірте локальне сховище.",
     goLanHostDisabled: "Спочатку дозвольте дистанційне керування цим комп’ютером.",
     goLanChoose: "Виберіть довірену мережу телефона",
@@ -5210,6 +5258,10 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
       let [error, setError] = React.useState(void 0);
       let [copyState, setCopyState] = React.useState("idle");
       let [now, setNow] = React.useState(() => Date.now());
+      let [roots, setRoots] = React.useState(void 0);
+      let [rootsError, setRootsError] = React.useState(void 0);
+      let [rootDraft, setRootDraft] = React.useState("");
+      let [rootsBusy, setRootsBusy] = React.useState(false);
       let mountedRef = React.useRef(true);
       let viewRef = React.useRef(void 0);
       let mutation = React.useRef(0);
@@ -5237,9 +5289,27 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
           if (mountedRef.current && revision === mutation.current) setBusy(false);
         }
       };
+      let loadRoots = async () => {
+        if (!mountedRef.current) return;
+        setRootsBusy(true);
+        setRootsError(void 0);
+        try {
+          let result = await control("goLan.roots", {});
+          if (!mountedRef.current) return;
+          if (!Array.isArray(result?.roots)) throw new Error("invalid roots");
+          setRoots(result.roots.filter((item) => typeof item == "string"));
+        } catch {
+          if (!mountedRef.current) return;
+          setRoots(void 0);
+          setRootsError("goLanRootsLoadFailed");
+        } finally {
+          if (mountedRef.current) setRootsBusy(false);
+        }
+      };
       React.useEffect(() => {
         mountedRef.current = true;
         load();
+        loadRoots();
         return () => {
           mountedRef.current = false;
         };
@@ -5294,6 +5364,24 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
         return () => clearTimeout(timer);
       }, [view?.pairing?.expires, now]);
       let readOnly = !available || busy;
+      let rootsReadOnly = !available || rootsBusy;
+      let runRoots = async (action, path) => {
+        if (rootsBusy || !available) return;
+        setRootsBusy(true);
+        setRootsError(void 0);
+        try {
+          let result = action === "addRoot" ? await control("goLan.addRoot", { path }) : await control("goLan.removeRoot", { path });
+          if (!mountedRef.current) return;
+          if (!Array.isArray(result?.roots)) throw new Error("invalid roots");
+          setRoots(result.roots.filter((item) => typeof item == "string"));
+          if (action === "addRoot") setRootDraft("");
+        } catch {
+          if (!mountedRef.current) return;
+          setRootsError(action === "addRoot" ? "goLanRootAddFailed" : "goLanRootRemoveFailed");
+        } finally {
+          if (mountedRef.current) setRootsBusy(false);
+        }
+      };
       let run = async (action, args) => {
         if (busy || !available) return;
         ++mutation.current;
@@ -5474,9 +5562,61 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
           deviceBlock
         ];
       }
+      let rootsBody;
+      if (roots === void 0) {
+        rootsBody = rootsError === void 0
+          ? h("p", { className: "dshRemoteLanHint" }, t("goLanRootsLoading"))
+          : h("div", { className: "dshRemoteLanActions" },
+              h("button", { type: "button", className: "dshRemoteLanButton", disabled: rootsBusy, onClick: () => loadRoots() }, t("goLanRetry"))
+            );
+      } else if (roots.length === 0) {
+        rootsBody = h("p", { className: "dshRemoteLanHint" }, t("goLanNoRoots"));
+      } else {
+        rootsBody = h("ul", { className: "dshRemoteLanDevices", "aria-label": t("goLanRoots") },
+          ...roots.map((root, index) => h("li", { key: root + "#" + index, className: "dshRemoteLanDevice" },
+            h("span", { className: "dshRemoteLanDeviceName" }, root),
+            h("button", {
+              type: "button",
+              className: "dshRemoteLanButton isDanger",
+              disabled: rootsReadOnly,
+              "aria-label": t("goLanRemoveRootAria", { path: root }),
+              onClick: () => void runRoots("removeRoot", root)
+            }, t("goLanRemoveRoot"))
+          ))
+        );
+      }
+      let rootsBlock = h("div", { key: "roots", className: "dshRemoteLanBlock" },
+        h("h4", { className: "dshRemoteLanBlockTitle" }, t("goLanRoots")),
+        h("p", { className: "dshRemoteLanHint" }, t("goLanRootsHint")),
+        rootsError === void 0 ? null : h("p", { className: "dshRemoteLanError", role: "alert" }, t(rootsError)),
+        h("div", { className: "dshRemoteLanControls" },
+          h("label", { className: "dshRemoteLanField" },
+            h("span", null, t("goLanRootPath")),
+            h("input", {
+              type: "text",
+              value: rootDraft,
+              disabled: rootsReadOnly,
+              placeholder: t("goLanRootPathPlaceholder"),
+              spellCheck: false,
+              autoComplete: "off",
+              "aria-label": t("goLanRootPath"),
+              onChange: (event) => setRootDraft(event.target.value)
+            })
+          ),
+          h("div", { className: "dshRemoteLanActions" },
+            h("button", {
+              type: "button",
+              className: "dshRemoteLanButton isPrimary",
+              disabled: rootsReadOnly || rootDraft.trim() === "",
+              onClick: () => void runRoots("addRoot", rootDraft.trim())
+            }, t("goLanAddRoot"))
+          )
+        ),
+        rootsBody
+      );
       return h("details", { className: "dshRemoteAuthorizationSetting dshRemoteAcpSetting dshRemoteLanSetting", onToggle: event => {
         if (event.currentTarget.open && !busy) load();
-      } }, summary, h("div", { className: "dshRemoteLanBody" }, ...(Array.isArray(body) ? body : [body])));
+      } }, summary, h("div", { className: "dshRemoteLanBody" }, ...(Array.isArray(body) ? body : [body]), rootsBlock));
     };
   }
   function createModelSharingSection(React, portal) {
@@ -8353,6 +8493,8 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
       .dshRemoteLanField > span { color: var(--dsw-alias-label-secondary); font-size: 12px; }
       .dshRemoteLanSetting select { box-sizing: border-box; width: 100%; height: 32px; margin: 0; padding: 0 8px; border: .5px solid var(--dsw-alias-border-l4, var(--dsw-alias-border-l2, transparent)); border-radius: var(--dsw-radius-md, 7px); background: var(--dsw-alias-bg-layer-3, transparent); color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; }
       .dshRemoteLanSetting select:disabled { opacity: .5; }
+      .dshRemoteLanField input { box-sizing: border-box; width: 100%; height: 32px; margin: 0; padding: 0 10px; border: .5px solid var(--dsw-alias-border-l4, var(--dsw-alias-border-l2, transparent)); border-radius: var(--dsw-radius-md, 7px); background: var(--dsw-alias-bg-layer-3, transparent); color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; }
+      .dshRemoteLanField input:disabled { opacity: .5; }
       .dshRemoteLanActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
       .dshRemoteLanButton { appearance: none; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 12px; border: .5px solid var(--dsw-alias-border-l4, var(--dsw-alias-border-l2, transparent)); border-radius: var(--dsw-radius-md, 7px); background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; line-height: 1.2; white-space: nowrap; cursor: pointer; }
       .dshRemoteLanButton:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover, rgba(128, 128, 128, .12)); }

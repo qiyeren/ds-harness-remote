@@ -76903,7 +76903,7 @@ function parseIpv6(value) {
 }
 
 // packages/plugin/src/version.ts
-var PLUGIN_VERSION = "0.6.12+lan.4";
+var PLUGIN_VERSION = "0.6.12+lan.5";
 
 // packages/plugin/src/server-api.ts
 var TERMINAL_CONTROL_CHARACTERS = /[\u0000-\u001f\u007f-\u009f]/u;
@@ -129048,11 +129048,11 @@ var PluginControlRuntime = class {
       if (endpoint.startsWith('goLan.')) {
         if (!this.host?.goLanControl) throw new ClientModeError('METHOD_NOT_ALLOWED', 'Local Host unavailable.');
         const action = endpoint.slice('goLan.'.length);
-        if (!['status', 'enable', 'disable', 'pair', 'cancel', 'revoke'].includes(action)) {
+        if (!['status', 'enable', 'disable', 'pair', 'cancel', 'revoke', 'roots', 'addRoot', 'removeRoot'].includes(action)) {
           throw new ClientModeError('METHOD_NOT_ALLOWED', 'Unknown LAN action.');
         }
         const input = record12(payload);
-        const field = action === 'enable' ? 'interfaceId' : action === 'revoke' ? 'id' : undefined;
+        const field = action === 'enable' ? 'interfaceId' : action === 'revoke' ? 'id' : ['addRoot','removeRoot'].includes(action) ? 'path' : undefined;
         if (Object.keys(input).some(key => key !== field) || field &&
             (typeof input[field] !== 'string' || !input[field].trim() || input[field].length > 512)) {
           throw new ClientModeError('INVALID_MESSAGE', 'Invalid LAN action.');
@@ -137045,7 +137045,12 @@ var HarnessRemoteBridge = class {
   }
   async assertNativeWorkspaceFileCall(endpoint, payload, signal) {
     const rootPayload = isRecord32(payload) ? payload : {};
-    const args = typertArgsEnvelope(rootPayload);
+    let args = typertArgsEnvelope(rootPayload);
+    if (Object.hasOwn(args, 'location')) {
+      const { location, ...rest } = args;
+      if (Object.hasOwn(rest, 'path') || typeof location?.path !== 'string' || location.hostId != null) throw workspaceFileFailure('WORKSPACE_PATH_DENIED', 'Invalid local location.', 'outside-root');
+      args = { ...rest, path: location.path };
+    }
     const legacyPathlessChanges = endpoint === "workspaceFiles/changes" && !requiresWorkspaceChangePath(this.harnessVersion) && !Object.hasOwn(args, "path");
     if (!legacyPathlessChanges && (endpoint === "workspaceFiles/list" || endpoint === "workspaceFiles/changes") && typeof args.path !== "string") {
       throw new RpcError("INVALID_MESSAGE", "A workspace path is required.");
@@ -137077,7 +137082,10 @@ var HarnessRemoteBridge = class {
     let external = typeof inputPath === "string" && fileRead ? await tmpFileRoot(inputPath, sessionWorkspace.root, sessionWorkspace.cwd) : void 0;
     if (!external && fileRead && typeof inputPath === "string" && args.workspaceFileScopeId === sessionId) {
       const userRoot = userFileReadRoot(inputPath, sessionWorkspace.root, sessionWorkspace.cwd);
-      if (userRoot) external = { root: userRoot, path: inputPath };
+      if (userRoot) {
+        const grant = await this.workspaceReadTransport?.readRoots?.match(inputPath);
+        external = { root: grant ?? userRoot, path: inputPath, grant };
+      }
     }
     const root2 = external?.root ?? sessionWorkspace.root;
     const cwd2 = external?.root ?? sessionWorkspace.cwd;
@@ -137110,8 +137118,14 @@ var HarnessRemoteBridge = class {
       safeRel = await verify(external?.path ?? path, completeByteRead);
     }
     signal.throwIfAborted();
-    const verifiedPath = external ? resolve12(root2, safeRel) : safeRel;
+    const located = endpoint.startsWith('workspaceFiles/') && usesFileLocation(this.harnessVersion);
+    const verifiedPath = external || located || OFFICE_RENDER_ENDPOINTS.has(endpoint) ? resolve12(root2, safeRel) : safeRel;
+    if (external?.grant) {
+      if (!safeDocumentPath(verifiedPath) || !this.workspaceReadTransport.readRoots.has(root2)) throw workspaceFileFailure('WORKSPACE_PATH_DENIED', 'Document not available.', 'outside-root');
+    }
     let finalArgs = isRecord32(rootPayload.args) ? { ...rootPayload.args, path: verifiedPath } : { ...rootPayload, path: verifiedPath };
+    delete finalArgs.location;
+    if (located) { delete finalArgs.path; finalArgs.location = { path: verifiedPath }; }
     if (isRecord32(finalArgs.options)) {
       const { baseFile: _baseFile, ...restOptions } = finalArgs.options;
       finalArgs.options = restOptions;
@@ -137277,7 +137291,12 @@ function byteOrLineRange2(args) {
   if (options !== void 0 && isRecord32(options.range)) return options.range;
   return isRecord32(args.range) ? args.range : args;
 }
+function usesFileLocation(version) {
+  const v = parseHarnessVersion(version);
+  return !!v && (v.major > 0 || v.minor >= 4);
+}
 function normalizeWorkspaceChangesPayload(endpoint, payload, harnessVersion) {
+  if (payload?.args?.location !== undefined) return payload;
   if (endpoint !== "workspaceFiles/changes" || !requiresWorkspaceChangePath(harnessVersion)) return payload;
   if (!isRecord32(payload) || !isRecord32(payload.args) || Object.hasOwn(payload.args, "path")) return payload;
   return { ...payload, args: { ...payload.args, path: "." } };
@@ -140374,6 +140393,57 @@ var HiveHost = class {
 var CODEX_STARTUP_GRACE_MS = 1500;
 import { createGoCarrier } from '../go-lan/carrier.mjs';
 import { createGoRuntime } from '../go-lan/runtime.mjs';
+// Extra roots are per-host private state, never part of the distributable config.
+function safeDocumentPath(path) {
+  return ordinaryUserFile(path) && !path.split(sep5).some(p => /^(?:secrets?|credentials?|passwords?|tokens?|private[-_]?keys?|auth|cookies?|wallet)(?:[._-]|$)/i.test(p)) &&
+    /\.(?:md|markdown|mdx|txt|rst|csv|tsv|pdf|docx?|xlsx?|pptx?|odt|ods|odp|rtf|png|jpe?g|webp|gif|bmp|svg|avif|tiff?|heic|html?)$/i.test(path);
+}
+class DocumentRoots {
+  constructor(directory) { this.file = directory && join23(directory, 'read-roots-v1.json'); }
+  roots = new Set();
+  async load() {
+    if (!this.file) return;
+    this.loaded ??= (async () => {
+      const data = JSON.parse(await readFile4(this.file,'utf8'));
+      if (!Array.isArray(data.roots) || data.roots.length > 32) throw new Error();
+      for (const root of data.roots) if (typeof root !== 'string' || !isAbsolute16(root) || root !== resolve12(root) || root === parse6(root).root) throw new Error();
+      this.roots = new Set(data.roots);
+    })().catch(e => { this.invalid = e?.code !== 'ENOENT'; });
+    await this.loaded;
+  }
+  has(root) { return this.roots.has(root); }
+  async valid(root) {
+    if (!isAbsolute16(root) || root === parse6(root).root || !ordinaryUserFile(root) || (process.platform === 'win32' && !/^[a-z]:[\\/][^:]*$/i.test(root))) return false;
+    return (await lstat8(root)).isDirectory() && await realpath12(root) === root && (await inspectWorkspacePath(root)).allowed;
+  }
+  async match(path) {
+    await this.load();
+    for (const root of this.roots) {
+      if (isPathOutside3(relative8(root, path))) continue;
+      if (await this.valid(root).catch(() => false)) return root;
+    }
+  }
+  async control(action, input) {
+    await this.load();
+    try {
+      if (!this.file || this.invalid) throw new Error();
+      if (action !== 'roots') {
+        const next = new Set(this.roots);
+        if (action === 'addRoot') {
+          const raw = input.path.trim();
+          if (!isAbsolute16(raw) || raw.split(/[\\/]/).includes('..')) throw new Error();
+          const root = resolve12(raw);
+          if (!await this.valid(root)) throw new Error();
+          next.add(root);
+          if (next.size > 32) throw new Error();
+        } else next.delete(input.path);
+        await atomicJsonWrite(this.file, { roots:[...next] }, 384);
+        this.roots = next;
+      }
+      return { roots:[...this.roots] };
+    } catch { throw new ClientModeError('INVALID_MESSAGE','Cannot access document roots.'); }
+  }
+}
 var HostPluginRuntime = class {
   constructor(config2, identities, logger2, localGateway, _reserved, terminalSpawner, pluginRoutes, schedule, transferServices, resolveDshWeb, codexStartupGraceMs = CODEX_STARTUP_GRACE_MS, attachmentHostPath, modelShareFactory, readArchivedSessionIds, remoteSettingsEntryId, rpcCatalog) {
     this.config = config2;
@@ -140528,7 +140598,7 @@ var HostPluginRuntime = class {
         this.attention.createHarnessBridgeObserver(),
         this.sessionListCache,
         this.turnDiff,
-        { mode: context.transportMode, member: context.memberRelayUpload, harmonyRelay: context.harmonyRelay, goLan: !!context.goLan },
+        { mode: context.transportMode, member: context.memberRelayUpload, harmonyRelay: context.harmonyRelay, goLan: !!context.goLan, readRoots: this.documentRoots },
         this.readArchivedSessionIds,
         void 0,
         () => this.remoteRpcAllowlist,
@@ -140776,7 +140846,8 @@ var HostPluginRuntime = class {
       await this.goLan.start();
       if (this.closed) return;
       const state = await this.goLan.control('status', {}).catch(() => undefined);
-      this.logger.info('Go LAN startup', { build: PLUGIN_VERSION, enabled: state?.enabled, listening: state?.listening, available: !!state && !state.error, numberedInvites: this.goLan.numberedInvites });
+      await this.documentRoots.load();
+      this.logger.info('Go LAN startup', { build: PLUGIN_VERSION, readRootCount: this.documentRoots.roots.size, enabled: state?.enabled, listening: state?.listening, available: !!state && !state.error, numberedInvites: this.goLan.numberedInvites });
       if (this.closed) return;
     }
     this.attention.start(attentionHarnessVersion);
@@ -140820,6 +140891,7 @@ var HostPluginRuntime = class {
   }
   attachGoLan(load) {
     if (this.goLan) throw new Error('LAN runtime already attached');
+    this.documentRoots = new DocumentRoots(this.identities.directory);
     this.goLan = createGoRuntime({
       load, directory: this.identities.directory, version: PLUGIN_VERSION, hostVersion: () => this.harnessVersion,
       allowed: () => !this.closed && !!this.identity && this.localGateway?.supportsCarrier === true && this.config.hostControl?.enabled !== false,
@@ -140844,6 +140916,7 @@ var HostPluginRuntime = class {
   }
   async goLanControl(action, input) {
     if (!this.goLan || this.closed) throw new ClientModeError('METHOD_NOT_ALLOWED', 'Use the local desktop.');
+    if (['roots','addRoot','removeRoot'].includes(action)) return this.documentRoots.control(action,input);
     return this.goLan.control(action, input);
   }
   async syncGoLanPolicy(enabled) {

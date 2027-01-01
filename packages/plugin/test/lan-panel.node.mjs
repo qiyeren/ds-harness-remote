@@ -188,7 +188,20 @@ function text(runtime) {
 }
 
 function linkInput(runtime) {
-  return nodes(runtime).find((node) => node.type === 'input');
+  return nodes(runtime).find((node) => node.type === 'input' && node.props?.['aria-label'] === 'goLanLinkLabel');
+}
+
+function rootInput(runtime) {
+  return nodes(runtime).find((node) => node.type === 'input' && node.props?.['aria-label'] === 'goLanRootPath');
+}
+
+function rootList(runtime) {
+  const list = nodes(runtime).find((node) => node.type === 'ul' && node.props?.['aria-label'] === 'goLanRoots');
+  return list ? flatten(list.props.children).filter((node) => node.type === 'li') : [];
+}
+
+function rootPaths(runtime) {
+  return rootList(runtime).map((item) => textOf(item.props.children[0]));
 }
 
 function withClipboard(clipboard, run) {
@@ -222,6 +235,7 @@ test('LAN panel starts from host status, defaults off, and requires an explicit 
   let clipboardCalls = 0;
   await withClipboard({ writeText: async () => { clipboardCalls += 1; } }, async () => {
     const control = async (...args) => {
+      if (args[0] === 'goLan.roots') return { roots: [] };
       calls.push(args);
       if (args[0] === 'goLan.status') return view();
       if (args[0] === 'goLan.enable') return view({ enabled: true, listening: true, interfaceId: 'nic-2', address: '10.0.0.5', port: 43210 });
@@ -242,7 +256,7 @@ test('LAN panel starts from host status, defaults off, and requires an explicit 
     const optionTexts = flatten(select.props.children).filter((node) => node.type === 'option').map(textOf);
     assert.deepEqual(optionTexts, ['goLanChoose', 'Wi-Fi · 192.168.71.14', 'Ethernet · 10.0.0.5']);
     assert.equal(button(runtime, 'goLanDisable'), undefined);
-    assert.equal(nodes(runtime).find((node) => node.type === 'input'), undefined);
+    assert.equal(linkInput(runtime), undefined);
     assert.equal(clipboardCalls, 0);
 
     assert.ok(button(runtime, 'goLanEnable'));
@@ -264,7 +278,7 @@ test('LAN panel starts from host status, defaults off, and requires an explicit 
     assert.equal(button(runtime, 'goLanEnable'), undefined);
     assert.equal(nodes(runtime).find((node) => node.type === 'select').props.disabled, true);
     assert.equal(calls.some(([method]) => method === 'goLan.pair'), false);
-    assert.equal(nodes(runtime).find((node) => node.type === 'input'), undefined);
+    assert.equal(linkInput(runtime), undefined);
     assert.equal(clipboardCalls, 0);
   });
 });
@@ -278,6 +292,7 @@ test('pair link is generated and copied only on user clicks, supports manual sel
   await withClipboard(clipboard, async () => {
     const status = view({ enabled: true, listening: true, interfaceId: 'nic-2', address: '10.0.0.5', port: 43210 });
     const control = async (...args) => {
+      if (args[0] === 'goLan.roots') return { roots: [] };
       calls.push(args);
       if (args[0] === 'goLan.status') return status;
       if (args[0] === 'goLan.pair') return { ...status, pairing: { link, expires } };
@@ -344,6 +359,7 @@ test('status and non-pair responses never resurrect a link; a pending invite can
   const calls = [];
   await withClipboard({ writeText: async () => {} }, async () => {
     const control = async (...args) => {
+      if (args[0] === 'goLan.roots') return { roots: [] };
       calls.push(args);
       if (args[0] === 'goLan.status') {
         return view({ enabled: true, listening: true, interfaceId: 'nic-1', address: '192.168.71.14', port: 44000, pairing: { link: hiddenLink, expires } });
@@ -384,9 +400,10 @@ test('device revocation targets one device, updates direct/listening state, and 
     { id: 'dev-2', name: 'Tablet', connected: false }
   ];
   await withClipboard({ writeText: async () => {} }, async () => {
-    const control = async (...args) => {
-      calls.push(args);
-      if (args[0] === 'goLan.status') {
+      const control = async (...args) => {
+        if (args[0] === 'goLan.roots') return { roots: [] };
+        calls.push(args);
+        if (args[0] === 'goLan.status') {
         return view({ enabled: true, listening: true, interfaceId: 'nic-1', address: '192.168.71.14', port: 45000, devices });
       }
       if (args[0] === 'goLan.pair') {
@@ -435,7 +452,7 @@ test('device revocation targets one device, updates direct/listening state, and 
 test('while the panel is open a used invitation disappears and the phone becomes visible automatically', async ctx => {
   ctx.mock.timers.enable({ apis: ['setInterval'] });
   const state = view({ enabled: true, listening: true, address: '10.0.0.5', port: 40000 });
-  const control = async method => method === 'goLan.pair'
+  const control = async method => method === 'goLan.roots' ? { roots: [] } : method === 'goLan.pair'
     ? { ...state, pairing: { link: 'dshgo://pair?test', expires: Date.now() + 300000 } } : state;
   const runtime = createHarness(createLanSection, { control, t });
   ctx.after(() => runtime.unmount());
@@ -457,6 +474,7 @@ test('address unavailable state, empty interfaces, disable, and generic errors d
   await withClipboard({ writeText: async () => {} }, async () => {
     let status = view({ enabled: true, listening: false, interfaceId: 'nic-1', address: '192.168.71.14', error: rawSecret });
     const control = async (...args) => {
+      if (args[0] === 'goLan.roots') return { roots: [] };
       calls.push(args);
       if (args[0] === 'goLan.status') return status;
       if (args[0] === 'goLan.disable') {
@@ -491,6 +509,7 @@ test('address unavailable state, empty interfaces, disable, and generic errors d
   await withClipboard({ writeText: async () => {} }, async () => {
     let mode = 'status';
     const control = async (method) => {
+      if (method === 'goLan.roots') return { roots: [] };
       if (method === 'goLan.status') {
         if (mode === 'status') return view({ enabled: true, listening: true, interfaceId: 'nic-1', address: '192.168.71.14', port: 45000 });
         return view({ enabled: false, listening: false });
@@ -516,6 +535,7 @@ test('a failed poll hides stale live status and the invite, then a manual retry 
   let online = true;
   const data = view({enabled:true,listening:true,port:33333,address:'10.0.0.5',devices:[{id:'phone',name:'Phone',connected:true}]});
   const control = async method => {
+    if (method === 'goLan.roots') return { roots: [] };
     if (!online) throw Error('not available');
     return method === 'goLan.pair' ? {...data,pairing:{expires:Date.now()+300000,link:'dshgo://pair?test'}} : data;
   };
@@ -533,7 +553,7 @@ test('a failed poll hides stale live status and the invite, then a manual retry 
 });
 
 test('a missing saved interface never looks like the first available interface', async ctx => {
-  const control = async () => view({ enabled:true, interfaceId:'old', error:'interface-unavailable' });
+  const control = async method => method === 'goLan.roots' ? { roots: [] } : view({ enabled:true, interfaceId:'old', error:'interface-unavailable' });
   const runtime = createHarness(createLanSection, {control,t});
   ctx.after(() => runtime.unmount());
   runtime.mount(); await runtime.settle();
@@ -543,7 +563,7 @@ test('a missing saved interface never looks like the first available interface',
 });
 
 test('a failed authorization save is visible even when the device already disappeared from memory', async ctx => {
-  const control = async method => method === 'goLan.revoke'
+  const control = async method => method === 'goLan.roots' ? { roots: [] } : method === 'goLan.revoke'
     ? view({ error: 'storage-failure' }) : view({ devices: [{ id:'device', name:'phone' }] });
   const runtime = createHarness(createLanSection, { control, t });
   ctx.after(() => runtime.unmount());
@@ -556,6 +576,7 @@ test('a failed authorization save is visible even when the device already disapp
 
 test('read-only availability disables LAN mutations while keeping status visible', async (ctx) => {
   const control = async (method) => {
+    if (method === 'goLan.roots') return { roots: [] };
     assert.equal(method, 'goLan.status');
     return view({ enabled: false });
   };
@@ -566,6 +587,188 @@ test('read-only availability disables LAN mutations while keeping status visible
   assert.match(text(runtime), /goLanOff/);
   assert.equal(button(runtime, 'goLanEnable').props.disabled, true);
   assert.equal(nodes(runtime).find((node) => node.type === 'select').props.disabled, true);
+});
+
+test('extra read-only folders load and mutate through goLan routes while LAN access stays off', async (ctx) => {
+  const calls = [];
+  let roots = ['/example/fake-root-a'];
+  const control = async (...args) => {
+    calls.push(args);
+    if (args[0] === 'goLan.status') return view({ enabled: false, listening: false });
+    if (args[0] === 'goLan.roots') return { roots: [...roots] };
+    if (args[0] === 'goLan.addRoot') {
+      roots = [...roots, args[1].path];
+      return { roots: [...roots] };
+    }
+    if (args[0] === 'goLan.removeRoot') {
+      roots = roots.filter((root) => root !== args[1].path);
+      return { roots: [...roots] };
+    }
+    throw new Error(`unexpected ${args[0]}`);
+  };
+  const runtime = createHarness(createLanSection, { control, t, available: true });
+  ctx.after(() => runtime.unmount());
+  runtime.mount();
+  await runtime.settle();
+
+  assert.deepEqual(calls, [['goLan.status'], ['goLan.roots', {}]]);
+  assert.match(text(runtime), /goLanOff/);
+  assert.deepEqual(rootPaths(runtime), ['/example/fake-root-a']);
+  assert.equal(rootInput(runtime).props.disabled, false);
+  assert.equal(button(runtime, 'goLanAddRoot').props.disabled, true, 'blank paths cannot be added');
+  const remove = byAria(runtime, t('goLanRemoveRootAria', { path: '/example/fake-root-a' }));
+  assert.ok(remove, 'each folder has a remove action scoped to its path');
+  assert.equal(remove.props.disabled, false);
+
+  rootInput(runtime).props.onChange({ target: { value: '  /example/fake-root-b  ' } });
+  await runtime.settle();
+  assert.equal(rootInput(runtime).props.value, '  /example/fake-root-b  ');
+  assert.equal(button(runtime, 'goLanAddRoot').props.disabled, false);
+  await button(runtime, 'goLanAddRoot').props.onClick();
+  await runtime.settle();
+  assert.deepEqual(calls.at(-1), ['goLan.addRoot', { path: '/example/fake-root-b' }]);
+  assert.deepEqual(rootPaths(runtime), ['/example/fake-root-a', '/example/fake-root-b']);
+  assert.equal(rootInput(runtime).props.value, '', 'a successful add clears the draft');
+  assert.equal(button(runtime, 'goLanAddRoot').props.disabled, true);
+  assert.match(text(runtime), /goLanOff/);
+
+  await byAria(runtime, t('goLanRemoveRootAria', { path: '/example/fake-root-a' })).props.onClick();
+  await runtime.settle();
+  assert.deepEqual(calls.at(-1), ['goLan.removeRoot', { path: '/example/fake-root-a' }]);
+  assert.deepEqual(rootPaths(runtime), ['/example/fake-root-b']);
+  assert.match(text(runtime), /goLanOff/);
+
+  await byAria(runtime, t('goLanRemoveRootAria', { path: '/example/fake-root-b' })).props.onClick();
+  await runtime.settle();
+  assert.deepEqual(calls.at(-1), ['goLan.removeRoot', { path: '/example/fake-root-b' }]);
+  assert.deepEqual(rootPaths(runtime), []);
+  assert.match(text(runtime), /goLanNoRoots/);
+  assert.equal(calls.some(([method]) => method === 'goLan.enable' || method === 'goLan.disable'), false, 'folder management never toggles LAN access');
+});
+
+test('folder failures show generic copy, keep the draft on add failure, and never log paths', async (ctx) => {
+  const secret = 'fake-token-from-host-error';
+  const fakePath = '/example/fake-root-add';
+  const calls = [];
+  const control = async (...args) => {
+    calls.push(args);
+    if (args[0] === 'goLan.status') return view({ enabled: false });
+    if (args[0] === 'goLan.roots') return { roots: ['/example/fake-root-existing'] };
+    if (args[0] === 'goLan.addRoot') throw new Error(`add failed for ${args[1].path} ${secret}`);
+    if (args[0] === 'goLan.removeRoot') throw new Error(`remove failed ${secret}`);
+    throw new Error(`unexpected ${args[0]}`);
+  };
+  const logged = [];
+  const original = {};
+  for (const name of ['log', 'info', 'warn', 'error', 'debug']) {
+    original[name] = console[name];
+    console[name] = (...parts) => { logged.push(parts.map(String).join(' ')); };
+  }
+  ctx.after(() => {
+    for (const name of Object.keys(original)) console[name] = original[name];
+  });
+  const runtime = createHarness(createLanSection, { control, t, available: true });
+  ctx.after(() => runtime.unmount());
+  runtime.mount();
+  await runtime.settle();
+
+  rootInput(runtime).props.onChange({ target: { value: fakePath } });
+  await runtime.settle();
+  await button(runtime, 'goLanAddRoot').props.onClick();
+  await runtime.settle();
+  assert.deepEqual(calls.at(-1), ['goLan.addRoot', { path: fakePath }]);
+  assert.match(text(runtime), /goLanRootAddFailed/);
+  assert.equal(text(runtime).includes('add failed'), false);
+  assert.equal(rootInput(runtime).props.value, fakePath, 'a failed add keeps the draft for correction');
+  assert.deepEqual(rootPaths(runtime), ['/example/fake-root-existing'], 'a failed add leaves the list unchanged');
+  assert.equal(rootInput(runtime).props.disabled, false);
+
+  await byAria(runtime, t('goLanRemoveRootAria', { path: '/example/fake-root-existing' })).props.onClick();
+  await runtime.settle();
+  assert.deepEqual(calls.at(-1), ['goLan.removeRoot', { path: '/example/fake-root-existing' }]);
+  assert.match(text(runtime), /goLanRootRemoveFailed/);
+  assert.equal(text(runtime).includes(secret), false);
+  assert.deepEqual(rootPaths(runtime), ['/example/fake-root-existing'], 'a failed remove leaves the list unchanged');
+  assert.equal(logged.length, 0, 'paths and host errors must not be written to the console');
+});
+
+test('read-only availability lists extra folders but disables folder mutations', async (ctx) => {
+  const calls = [];
+  const control = async (...args) => {
+    calls.push(args);
+    if (args[0] === 'goLan.status') return view({ enabled: false });
+    if (args[0] === 'goLan.roots') return { roots: ['/example/fake-root-a'] };
+    throw new Error(`unexpected ${args[0]}`);
+  };
+  const runtime = createHarness(createLanSection, { control, t, available: false });
+  ctx.after(() => runtime.unmount());
+  runtime.mount();
+  await runtime.settle();
+
+  assert.deepEqual(calls, [['goLan.status'], ['goLan.roots', {}]]);
+  assert.deepEqual(rootPaths(runtime), ['/example/fake-root-a']);
+  assert.equal(rootInput(runtime).props.disabled, true);
+  assert.equal(button(runtime, 'goLanAddRoot').props.disabled, true);
+  const remove = byAria(runtime, t('goLanRemoveRootAria', { path: '/example/fake-root-a' }));
+  assert.equal(remove.props.disabled, true);
+  rootInput(runtime).props.onChange({ target: { value: '/example/fake-root-b' } });
+  await runtime.settle();
+  assert.equal(button(runtime, 'goLanAddRoot').props.disabled, true);
+  await button(runtime, 'goLanAddRoot').props.onClick();
+  await remove.props.onClick();
+  await runtime.settle();
+  assert.equal(calls.some(([method]) => method === 'goLan.addRoot' || method === 'goLan.removeRoot'), false, 'read-only hosts never mutate folders');
+});
+
+test('extra folders stay manageable when LAN status cannot be read and a failed roots load can be retried', async (ctx) => {
+  const calls = [];
+  let lanOk = false;
+  let rootsFail = false;
+  let roots = ['/example/fake-root-a'];
+  const control = async (...args) => {
+    calls.push(args);
+    if (args[0] === 'goLan.status') {
+      if (!lanOk) throw new Error('lan status unavailable');
+      return view({ enabled: false });
+    }
+    if (args[0] === 'goLan.roots') {
+      if (rootsFail) throw new Error('roots read failed details');
+      return { roots: [...roots] };
+    }
+    if (args[0] === 'goLan.addRoot') {
+      roots = [...roots, args[1].path];
+      return { roots: [...roots] };
+    }
+    throw new Error(`unexpected ${args[0]}`);
+  };
+  const runtime = createHarness(createLanSection, { control, t });
+  ctx.after(() => runtime.unmount());
+  runtime.mount();
+  await runtime.settle();
+  assert.match(text(runtime), /goLanLoadFailed/);
+  assert.deepEqual(rootPaths(runtime), ['/example/fake-root-a'], 'folders render even when LAN status fails');
+  rootInput(runtime).props.onChange({ target: { value: '/example/fake-root-b' } });
+  await runtime.settle();
+  await button(runtime, 'goLanAddRoot').props.onClick();
+  await runtime.settle();
+  assert.deepEqual(rootPaths(runtime), ['/example/fake-root-a', '/example/fake-root-b']);
+  await runtime.unmount();
+
+  lanOk = true;
+  rootsFail = true;
+  const broken = createHarness(createLanSection, { control, t });
+  ctx.after(() => broken.unmount());
+  broken.mount();
+  await broken.settle();
+  assert.match(text(broken), /goLanOff/);
+  assert.match(text(broken), /goLanRootsLoadFailed/);
+  assert.equal(text(broken).includes('roots read failed details'), false, 'raw host errors are not rendered');
+  assert.equal(rootInput(broken).props.disabled, false, 'a failed read keeps the add form available');
+  rootsFail = false;
+  await button(broken, 'goLanRetry').props.onClick();
+  await broken.settle();
+  assert.equal(text(broken).includes('goLanRootsLoadFailed'), false);
+  assert.deepEqual(rootPaths(broken), ['/example/fake-root-a', '/example/fake-root-b']);
 });
 
 test('every LAN label is translated in all four locales and both Remote panel branches include the section', () => {

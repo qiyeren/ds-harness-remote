@@ -76903,7 +76903,7 @@ function parseIpv6(value) {
 }
 
 // packages/plugin/src/version.ts
-var PLUGIN_VERSION = "0.6.12+lan.6";
+var PLUGIN_VERSION = "0.6.12+lan.7";
 
 // packages/plugin/src/server-api.ts
 var TERMINAL_CONTROL_CHARACTERS = /[\u0000-\u001f\u007f-\u009f]/u;
@@ -135269,7 +135269,7 @@ function filterSessionProjections(session2) {
     }
   };
 }
-function trimSessionCatalogRows(endpoint, items, archivedSet) {
+function trimSessionCatalogRows(endpoint, items, archivedSet, relay) {
   if (endpoint !== "session/list" || items.length <= SESSION_LIST_ROW_BUDGET) return items;
   const roots = items.filter(isListableRemoteSession);
   const rank = (left, right) => {
@@ -135302,7 +135302,8 @@ function trimSessionCatalogRows(endpoint, items, archivedSet) {
     selected.add(row);
   }
   const out = roots.filter(row => selected.has(row));
-  let remaining = 512 * 1024;
+  // Live chains are mandatory even if they exhaust the transport budget.
+  let remaining = (relay ? 64 : 512) * 1024;
   const append = row => {
     const { sessionId, parentSessionId, origin, updatedAt, running, agentAvailable, blank, cwd, workspaceId, projections } = row;
     const summary = { sessionId, parentSessionId, origin, updatedAt, running, agentAvailable, blank, cwd, workspaceId, title: row.title, name: row.name };
@@ -135493,7 +135494,7 @@ function filterSessionListProjections(resultOrEndpoint, maybeResult, options) {
     const filtered = trimSessionCatalogRows(
       endpoint,
       filterArchivedSessionRows(endpoint, items, options, archivedSet, archivedOrSubagentIds),
-      archivedSet
+      archivedSet, options?.relay
     ).map(filterSessionProjections).map(withSessionRowTitle);
     return archivedOrSubagentIds !== void 0 && archivedOrSubagentIds.size > 0 ? filtered.map((item) => isRecord31(item) && typeof item.sessionId === "string" && archivedOrSubagentIds.has(item.sessionId) ? stripArchivedSessionProjections(item) : item) : filtered;
   });
@@ -135508,7 +135509,7 @@ function projectSessionListResult(sanitizedResult, options) {
     const projected = trimSessionCatalogRows(
       "session/list",
       filterArchivedSessionRows("session/list", items, options, archivedSet, archivedOrSubagentIds),
-      archivedSet
+      archivedSet, options?.relay
     );
     return archivedOrSubagentIds !== void 0 && archivedOrSubagentIds.size > 0 ? projected.map((item) => isRecord31(item) && typeof item.sessionId === "string" && archivedOrSubagentIds.has(item.sessionId) ? stripArchivedSessionProjections(item) : item) : projected;
   });
@@ -135563,7 +135564,7 @@ var HostSessionListCache = class {
   minValidEpoch = 0;
   cached = /* @__PURE__ */ new Map();
   inFlight = /* @__PURE__ */ new Map();
-  async get(payload, signal, archivedFilter = "all") {
+  async get(payload, signal, archivedFilter = "all", relay = false) {
     signal.throwIfAborted();
     if (this.closed) {
       throw new DOMException("The session list cache is closed.", "AbortError");
@@ -135574,7 +135575,7 @@ var HostSessionListCache = class {
     }
     const cached2 = this.readValidCache(key);
     if (cached2 !== void 0) {
-      const projected = this.projectOutcome(cached2, archivedFilter);
+      const projected = this.projectOutcome(cached2, archivedFilter, relay);
       return {
         result: projected.result,
         cache: "hit",
@@ -135590,7 +135591,7 @@ var HostSessionListCache = class {
         this.extendScanTimeout(existing);
         try {
           const outcome2 = await waitWithSignal(existing.promise, waiter.signal);
-          const projected2 = this.projectOutcome(outcome2, archivedFilter);
+          const projected2 = this.projectOutcome(outcome2, archivedFilter, relay);
           return {
             result: projected2.result,
             cache: "coalesced",
@@ -135604,7 +135605,7 @@ var HostSessionListCache = class {
           }
           const refreshed = this.readValidCache(key);
           if (refreshed !== void 0) {
-            const projected2 = this.projectOutcome(refreshed, archivedFilter);
+            const projected2 = this.projectOutcome(refreshed, archivedFilter, relay);
             return {
               result: projected2.result,
               cache: "hit",
@@ -135622,7 +135623,7 @@ var HostSessionListCache = class {
       if (nextExisting !== void 0) {
         this.extendScanTimeout(nextExisting);
         const outcome2 = await waitWithSignal(nextExisting.promise, waiter.signal);
-        const projected2 = this.projectOutcome(outcome2, archivedFilter);
+        const projected2 = this.projectOutcome(outcome2, archivedFilter, relay);
         return {
           result: projected2.result,
           cache: "coalesced",
@@ -135633,7 +135634,7 @@ var HostSessionListCache = class {
       }
       const scan = this.startScan(key, payload);
       const outcome = await waitWithSignal(scan.promise, waiter.signal);
-      const projected = this.projectOutcome(outcome, archivedFilter);
+      const projected = this.projectOutcome(outcome, archivedFilter, relay);
       return {
         result: projected.result,
         cache: "miss",
@@ -135713,12 +135714,12 @@ var HostSessionListCache = class {
     this.scanGateway = void 0;
     await peer?.dispose?.().catch(() => void 0);
   }
-  projectOutcome(outcome, archivedFilter) {
+  projectOutcome(outcome, archivedFilter, relay) {
     const archivedSessionIds = readArchivedSessionIdsSafe(this.readArchivedSessionIds);
-    const projectionKey = archivedSessionIds === void 0 ? `${archivedFilter}:undefined` : `${archivedFilter}:${archivedSessionIds.length}:${archivedSessionIds.join("\0")}`;
+    const projectionKey = `${relay ? 'relay' : 'direct'}:${archivedFilter}:` + (archivedSessionIds === void 0 ? 'undefined' : `${archivedSessionIds.length}:${archivedSessionIds.join("\0")}`);
     const hit = outcome.projections.get(projectionKey);
     if (hit !== void 0) return hit;
-    const result = projectSessionListResult(outcome.sanitizedResult, { archivedSessionIds, archivedFilter });
+    const result = projectSessionListResult(outcome.sanitizedResult, { archivedSessionIds, archivedFilter, relay });
     const entry2 = {
       result,
       returnedCount: countSessionListRows(result)
@@ -136395,8 +136396,9 @@ var HarnessRemoteBridge = class {
         dispatchedInvalidatingCall = true;
       }
       const effectiveArchivedFilter = params.endpoint === "session/list" ? params.archivedFilter ?? "all" : void 0;
+      const relay = params.endpoint === 'session/list' && this.workspaceReadTransport?.mode?.() === 'Relay';
       let sessionListLookup;
-      let nativeResult = params.endpoint === "commands/execute" ? await dispatchCommandForHost(this.gateway, params.payload, signal, this.harnessVersion) : this.terminalCarrier !== void 0 && (params.endpoint === "terminal/write" || params.endpoint === "terminal/resize") ? await this.terminalCarrier.call(params.endpoint, nativePayload, signal) : params.endpoint === "session/list" && this.sessionListCache !== void 0 && isDefaultSessionListPayload(nativePayload) ? (sessionListLookup = await this.sessionListCache.get(nativePayload, signal, effectiveArchivedFilter)).result : await this.dispatchWithEndpointFallback(params.endpoint, nativePayload, signal);
+      let nativeResult = params.endpoint === "commands/execute" ? await dispatchCommandForHost(this.gateway, params.payload, signal, this.harnessVersion) : this.terminalCarrier !== void 0 && (params.endpoint === "terminal/write" || params.endpoint === "terminal/resize") ? await this.terminalCarrier.call(params.endpoint, nativePayload, signal) : params.endpoint === "session/list" && this.sessionListCache !== void 0 && isDefaultSessionListPayload(nativePayload) ? (sessionListLookup = await this.sessionListCache.get(nativePayload, signal, effectiveArchivedFilter, relay)).result : await this.dispatchWithEndpointFallback(params.endpoint, nativePayload, signal);
       if (promptSessionId !== void 0 && !nativeResult.ok) {
         this.turnDiff?.onTurnEnded(promptSessionId, "failed");
       }
@@ -136452,7 +136454,7 @@ var HarnessRemoteBridge = class {
       let filteredResult = sessionListLookup !== void 0 ? result : filterSessionListProjections(
         params.endpoint,
         result,
-        params.endpoint === "session/list" ? { archivedSessionIds, archivedFilter: effectiveArchivedFilter } : void 0
+        params.endpoint === "session/list" ? { archivedSessionIds, archivedFilter: effectiveArchivedFilter, relay } : void 0
       );
       if (params.endpoint === "session/list") {
         if (this.usesGoView()) filteredResult = harmonyCatalogView(filteredResult);

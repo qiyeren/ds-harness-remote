@@ -32,13 +32,31 @@ test('oversized mobile rosters retain running descendants on both links and refr
   const recent=list.find(x=>x.sessionId==='child2099');assert.equal(recent.projections.values.subagentTiming.lastTurnCompleted,true);
   assert.equal(recent.projections.values.turnOutline,undefined);assert.equal(rows[1100].projections.values.turnOutline.length,1);
   assert.equal(new Set(list.map(r=>r.sessionId)).size,list.length);assert.ok(list.length<=2048);
-  assert.deepEqual(await f.relay(),list);assert.equal(f.scans(),1);
+  const relay=await f.relay();assert.equal(f.scans(),1);
+  const size=rows=>Buffer.byteLength(JSON.stringify(rows.filter(r=>r.origin)));
+  assert.ok(size(relay)<=65536 && size(list)>65536);
+  assert.deepEqual(relay,list.slice(0,relay.length));
+  assert.ok(relay.some(r=>r.sessionId==='live' && r.running));
+  assert.ok(relay.some(r=>r.sessionId==='child0'));
+  assert.deepEqual(await f.lan(),list);
+  t.diagnostic(`relay summaries: ${size(relay)} bytes`);
   const bytes=Buffer.byteLength(JSON.stringify(list.filter(r=>r.origin)));assert.ok(bytes<550000);t.diagnostic(`child summaries: ${bytes} bytes`);
   for(const running of [false,true]){
     rows[rows.length-1]=child('live','child0',running,9000);await f.status('live',running);
     for(const read of [f.relay,f.lan])assert.equal((await read()).find(r=>r.sessionId==='live')?.running,running);
   }
   assert.equal(f.scans(),3);
+});
+test('relay-first shared scan retains oversized live chains and independent LAN history',async t=>{
+  const rows=[...roots(500),...Array.from({length:2000},(_,i)=>({...child(`h${i}`,'root0',false,i),cwd:'a'.repeat(200)}))];
+  const f=await fixture(t,rows);
+  const [relay,lan]=await Promise.all([f.relay(),f.lan()]);
+  assert.ok(relay.length>500 && relay.length<lan.length);assert.equal(f.scans(),1);
+  assert.deepEqual(await f.relay(),relay);
+  for(let i=0;i<4;i++)rows.push({...child('live'+i,'root0',true,0),title:'x'.repeat(20000)});
+  await f.status('live0',true);
+  const next=await f.relay();assert.equal(next.filter(r=>r.running).length,4);
+  assert.equal(next.length,504);
 });
 test('live chain outranks newer roots at overflow and active filter cannot resurrect archived children',async t=>{
   const rows=[...roots(2100),child('middle','root0',false,0),child('running','middle',true,0),{sessionId:'archived'},child('hidden','archived',true,1)];

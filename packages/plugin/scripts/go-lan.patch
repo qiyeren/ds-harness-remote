@@ -1055,8 +1055,12 @@ diff --git a/dist/index.js b/dist/index.js
            if (this.closed) throw new Error("Secure channel closed");
            const ciphertext = this.tunnel.noise.encrypt(plaintext);
            const frameCounter = Number(this.tunnel.noise.sendingCounter() - 1n);
-@@ -135151,14 +135272,59 @@ function filterSessionProjections(session2) {
- function trimSessionCatalogRows(endpoint, items, archivedSet) {
+@@ -135148,17 +135269,63 @@ function filterSessionProjections(session2) {
+     }
+   };
+ }
+-function trimSessionCatalogRows(endpoint, items, archivedSet) {
++function trimSessionCatalogRows(endpoint, items, archivedSet, relay) {
    if (endpoint !== "session/list" || items.length <= SESSION_LIST_ROW_BUDGET) return items;
    const roots = items.filter(isListableRemoteSession);
 -  const kept = roots.length > 0 ? roots : items;
@@ -1093,7 +1097,8 @@ diff --git a/dist/index.js b/dist/index.js
 +    selected.add(row);
 +  }
 +  const out = roots.filter(row => selected.has(row));
-+  let remaining = 512 * 1024;
++  // Live chains are mandatory even if they exhaust the transport budget.
++  let remaining = (relay ? 64 : 512) * 1024;
 +  const append = row => {
 +    const { sessionId, parentSessionId, origin, updatedAt, running, agentAvailable, blank, cwd, workspaceId, projections } = row;
 +    const summary = { sessionId, parentSessionId, origin, updatedAt, running, agentAvailable, blank, cwd, workspaceId, title: row.title, name: row.name };
@@ -1119,7 +1124,7 @@ diff --git a/dist/index.js b/dist/index.js
  }
  function isListableRemoteSession(session2) {
    return isRecord31(session2) && session2.parentSessionId === void 0 && session2.origin === void 0;
-@@ -135277,6 +135443,40 @@ function transformSessionListResult(result, transform2) {
+@@ -135277,6 +135444,40 @@ function transformSessionListResult(result, transform2) {
    }
    return result;
  }
@@ -1160,7 +1165,95 @@ diff --git a/dist/index.js b/dist/index.js
  function withSessionRowTitle(session2) {
    if (!isRecord31(session2) || typeof session2.title === "string" && session2.title !== "") return session2;
    const values = isRecord31(session2.projections) ? session2.projections.values : void 0;
-@@ -135980,6 +136180,13 @@ var PUBLIC_SCHEDULE_ERRORS = {
+@@ -135293,7 +135494,7 @@ function filterSessionListProjections(resultOrEndpoint, maybeResult, options) {
+     const filtered = trimSessionCatalogRows(
+       endpoint,
+       filterArchivedSessionRows(endpoint, items, options, archivedSet, archivedOrSubagentIds),
+-      archivedSet
++      archivedSet, options?.relay
+     ).map(filterSessionProjections).map(withSessionRowTitle);
+     return archivedOrSubagentIds !== void 0 && archivedOrSubagentIds.size > 0 ? filtered.map((item) => isRecord31(item) && typeof item.sessionId === "string" && archivedOrSubagentIds.has(item.sessionId) ? stripArchivedSessionProjections(item) : item) : filtered;
+   });
+@@ -135308,7 +135509,7 @@ function projectSessionListResult(sanitizedResult, options) {
+     const projected = trimSessionCatalogRows(
+       "session/list",
+       filterArchivedSessionRows("session/list", items, options, archivedSet, archivedOrSubagentIds),
+-      archivedSet
++      archivedSet, options?.relay
+     );
+     return archivedOrSubagentIds !== void 0 && archivedOrSubagentIds.size > 0 ? projected.map((item) => isRecord31(item) && typeof item.sessionId === "string" && archivedOrSubagentIds.has(item.sessionId) ? stripArchivedSessionProjections(item) : item) : projected;
+   });
+@@ -135363,7 +135564,7 @@ var HostSessionListCache = class {
+   minValidEpoch = 0;
+   cached = /* @__PURE__ */ new Map();
+   inFlight = /* @__PURE__ */ new Map();
+-  async get(payload, signal, archivedFilter = "all") {
++  async get(payload, signal, archivedFilter = "all", relay = false) {
+     signal.throwIfAborted();
+     if (this.closed) {
+       throw new DOMException("The session list cache is closed.", "AbortError");
+@@ -135374,7 +135575,7 @@ var HostSessionListCache = class {
+     }
+     const cached2 = this.readValidCache(key);
+     if (cached2 !== void 0) {
+-      const projected = this.projectOutcome(cached2, archivedFilter);
++      const projected = this.projectOutcome(cached2, archivedFilter, relay);
+       return {
+         result: projected.result,
+         cache: "hit",
+@@ -135390,7 +135591,7 @@ var HostSessionListCache = class {
+         this.extendScanTimeout(existing);
+         try {
+           const outcome2 = await waitWithSignal(existing.promise, waiter.signal);
+-          const projected2 = this.projectOutcome(outcome2, archivedFilter);
++          const projected2 = this.projectOutcome(outcome2, archivedFilter, relay);
+           return {
+             result: projected2.result,
+             cache: "coalesced",
+@@ -135404,7 +135605,7 @@ var HostSessionListCache = class {
+           }
+           const refreshed = this.readValidCache(key);
+           if (refreshed !== void 0) {
+-            const projected2 = this.projectOutcome(refreshed, archivedFilter);
++            const projected2 = this.projectOutcome(refreshed, archivedFilter, relay);
+             return {
+               result: projected2.result,
+               cache: "hit",
+@@ -135422,7 +135623,7 @@ var HostSessionListCache = class {
+       if (nextExisting !== void 0) {
+         this.extendScanTimeout(nextExisting);
+         const outcome2 = await waitWithSignal(nextExisting.promise, waiter.signal);
+-        const projected2 = this.projectOutcome(outcome2, archivedFilter);
++        const projected2 = this.projectOutcome(outcome2, archivedFilter, relay);
+         return {
+           result: projected2.result,
+           cache: "coalesced",
+@@ -135433,7 +135634,7 @@ var HostSessionListCache = class {
+       }
+       const scan = this.startScan(key, payload);
+       const outcome = await waitWithSignal(scan.promise, waiter.signal);
+-      const projected = this.projectOutcome(outcome, archivedFilter);
++      const projected = this.projectOutcome(outcome, archivedFilter, relay);
+       return {
+         result: projected.result,
+         cache: "miss",
+@@ -135513,12 +135714,12 @@ var HostSessionListCache = class {
+     this.scanGateway = void 0;
+     await peer?.dispose?.().catch(() => void 0);
+   }
+-  projectOutcome(outcome, archivedFilter) {
++  projectOutcome(outcome, archivedFilter, relay) {
+     const archivedSessionIds = readArchivedSessionIdsSafe(this.readArchivedSessionIds);
+-    const projectionKey = archivedSessionIds === void 0 ? `${archivedFilter}:undefined` : `${archivedFilter}:${archivedSessionIds.length}:${archivedSessionIds.join("\0")}`;
++    const projectionKey = `${relay ? 'relay' : 'direct'}:${archivedFilter}:` + (archivedSessionIds === void 0 ? 'undefined' : `${archivedSessionIds.length}:${archivedSessionIds.join("\0")}`);
+     const hit = outcome.projections.get(projectionKey);
+     if (hit !== void 0) return hit;
+-    const result = projectSessionListResult(outcome.sanitizedResult, { archivedSessionIds, archivedFilter });
++    const result = projectSessionListResult(outcome.sanitizedResult, { archivedSessionIds, archivedFilter, relay });
+     const entry2 = {
+       result,
+       returnedCount: countSessionListRows(result)
+@@ -135980,6 +136181,13 @@ var PUBLIC_SCHEDULE_ERRORS = {
    schedule_conflict: "The reminder changed on the Host. Reload and retry."
  };
  var allowedEndpoints = new Set(HARNESS_REMOTE_ALLOWLIST);
@@ -1174,7 +1267,7 @@ diff --git a/dist/index.js b/dist/index.js
  var HarnessRemoteBridge = class {
    constructor(gateway, publish, logger2, harnessVersion, terminal = new TerminalPolicy(() => false, "", /* @__PURE__ */ new Map()), codexWorkspace, resolveWorkspaceRoot, schedule, uploadAttachment, attachmentHostPath, forwardedEventsObserver, sessionListCache, turnDiff, workspaceReadTransport, readArchivedSessionIds, hive, additionalAllowedEndpoints, remoteSettingsEntryId, botAllowed) {
      this.gateway = gateway;
-@@ -136005,6 +136212,11 @@ var HarnessRemoteBridge = class {
+@@ -136005,6 +136213,11 @@ var HarnessRemoteBridge = class {
    }
    compactHistoryEnabled = false;
    filterHistoryTools = false;
@@ -1186,7 +1279,7 @@ diff --git a/dist/index.js b/dist/index.js
    lifetime = new AbortController();
    workspaceDownloads = new WorkspaceDownloadPeer(
      (endpoint, args) => this.call({ endpoint: `workspaceFiles/${endpoint}`, payload: { args } }, true, { additional: false }),
-@@ -136154,7 +136366,7 @@ var HarnessRemoteBridge = class {
+@@ -136154,7 +136367,7 @@ var HarnessRemoteBridge = class {
        controller.abort(new DOMException("The operation was aborted due to timeout", "TimeoutError"));
      }, timeoutMs);
      timer2.unref?.();
@@ -1195,7 +1288,18 @@ diff --git a/dist/index.js b/dist/index.js
      const invalidatesSessionList = SESSION_LIST_INVALIDATING_ENDPOINTS.has(params.endpoint);
      let dispatchedInvalidatingCall = false;
      let promptSessionId;
-@@ -136218,7 +136430,16 @@ var HarnessRemoteBridge = class {
+@@ -136183,8 +136396,9 @@ var HarnessRemoteBridge = class {
+         dispatchedInvalidatingCall = true;
+       }
+       const effectiveArchivedFilter = params.endpoint === "session/list" ? params.archivedFilter ?? "all" : void 0;
++      const relay = params.endpoint === 'session/list' && this.workspaceReadTransport?.mode?.() === 'Relay';
+       let sessionListLookup;
+-      let nativeResult = params.endpoint === "commands/execute" ? await dispatchCommandForHost(this.gateway, params.payload, signal, this.harnessVersion) : this.terminalCarrier !== void 0 && (params.endpoint === "terminal/write" || params.endpoint === "terminal/resize") ? await this.terminalCarrier.call(params.endpoint, nativePayload, signal) : params.endpoint === "session/list" && this.sessionListCache !== void 0 && isDefaultSessionListPayload(nativePayload) ? (sessionListLookup = await this.sessionListCache.get(nativePayload, signal, effectiveArchivedFilter)).result : await this.dispatchWithEndpointFallback(params.endpoint, nativePayload, signal);
++      let nativeResult = params.endpoint === "commands/execute" ? await dispatchCommandForHost(this.gateway, params.payload, signal, this.harnessVersion) : this.terminalCarrier !== void 0 && (params.endpoint === "terminal/write" || params.endpoint === "terminal/resize") ? await this.terminalCarrier.call(params.endpoint, nativePayload, signal) : params.endpoint === "session/list" && this.sessionListCache !== void 0 && isDefaultSessionListPayload(nativePayload) ? (sessionListLookup = await this.sessionListCache.get(nativePayload, signal, effectiveArchivedFilter, relay)).result : await this.dispatchWithEndpointFallback(params.endpoint, nativePayload, signal);
+       if (promptSessionId !== void 0 && !nativeResult.ok) {
+         this.turnDiff?.onTurnEnded(promptSessionId, "failed");
+       }
+@@ -136218,7 +136432,16 @@ var HarnessRemoteBridge = class {
          } catch {
          }
        }
@@ -1213,7 +1317,7 @@ diff --git a/dist/index.js b/dist/index.js
        const durationMs = Math.round(performance.now() - startedAt);
        this.logger?.debug("harness remote call ok", {
          endpoint: params.endpoint,
-@@ -136228,12 +136449,13 @@ var HarnessRemoteBridge = class {
+@@ -136228,12 +136451,13 @@ var HarnessRemoteBridge = class {
          return { ...result, value: { ...result.value, canCreateDirectory: true } };
        }
        const archivedSessionIds = params.endpoint === "session/list" && sessionListLookup === void 0 ? readArchivedSessionIdsSafe(this.readArchivedSessionIds) : void 0;
@@ -1221,14 +1325,15 @@ diff --git a/dist/index.js b/dist/index.js
 +      let filteredResult = sessionListLookup !== void 0 ? result : filterSessionListProjections(
          params.endpoint,
          result,
-         params.endpoint === "session/list" ? { archivedSessionIds, archivedFilter: effectiveArchivedFilter } : void 0
+-        params.endpoint === "session/list" ? { archivedSessionIds, archivedFilter: effectiveArchivedFilter } : void 0
++        params.endpoint === "session/list" ? { archivedSessionIds, archivedFilter: effectiveArchivedFilter, relay } : void 0
        );
        if (params.endpoint === "session/list") {
 +        if (this.usesGoView()) filteredResult = harmonyCatalogView(filteredResult);
          const cache = sessionListLookup?.cache ?? "miss";
          const logFields = {
            durationMs,
-@@ -136434,10 +136656,22 @@ var HarnessRemoteBridge = class {
+@@ -136434,10 +136658,22 @@ var HarnessRemoteBridge = class {
      const params = transferIdSchema3.parse(input4);
      return { closed: this.transfers.close(params.transferId), transferId: params.transferId };
    }
@@ -1253,7 +1358,7 @@ diff --git a/dist/index.js b/dist/index.js
      if (core03Calls.includes(params.endpoint) || MOVED_UNARY_ENDPOINTS.has(params.endpoint)) throw new RpcError("METHOD_NOT_ALLOWED", "This endpoint is not a stream.");
      if (params.endpoint === "directoryPicker/createDirectory") throw new RpcError("METHOD_NOT_ALLOWED", "Folder creation is not a stream.");
      if (params.endpoint === "workspace/create" || params.endpoint === "session/create" || params.endpoint === "schedule/create") {
-@@ -136465,11 +136699,19 @@ var HarnessRemoteBridge = class {
+@@ -136465,11 +136701,19 @@ var HarnessRemoteBridge = class {
      }
      this.lifetime.signal.throwIfAborted();
      const controller = new AbortController();
@@ -1274,7 +1379,7 @@ diff --git a/dist/index.js b/dist/index.js
        const messageFileWatch = params.endpoint === "workspaceFiles/changes" && isMessageFilePath(typertArgsEnvelope(record14(payload)).path);
        if (messageFileWatch) {
          payload = await this.resolveMessageFilePayload(payload, params.endpoint, signal);
-@@ -136479,7 +136721,7 @@ var HarnessRemoteBridge = class {
+@@ -136479,7 +136723,7 @@ var HarnessRemoteBridge = class {
          payload = await this.assertNativeWorkspaceFileCall(params.endpoint, payload, signal);
        }
        signal.throwIfAborted();
@@ -1283,7 +1388,7 @@ diff --git a/dist/index.js b/dist/index.js
        signal.throwIfAborted();
      } catch (error62) {
        this.streams.delete(params.streamId);
-@@ -136498,7 +136740,8 @@ var HarnessRemoteBridge = class {
+@@ -136498,7 +136742,8 @@ var HarnessRemoteBridge = class {
        historyFollow,
        params.transferFrames,
        params.endpoint === "$events",
@@ -1293,7 +1398,7 @@ diff --git a/dist/index.js b/dist/index.js
      );
      return { opened: true, streamId: params.streamId };
    }
-@@ -136650,7 +136893,7 @@ var HarnessRemoteBridge = class {
+@@ -136650,7 +136895,7 @@ var HarnessRemoteBridge = class {
        yield frame;
      }
    }
@@ -1302,7 +1407,7 @@ diff --git a/dist/index.js b/dist/index.js
      let reason = "completed";
      let failure4;
      let closedNotified = false;
-@@ -136715,19 +136958,39 @@ var HarnessRemoteBridge = class {
+@@ -136715,19 +136960,39 @@ var HarnessRemoteBridge = class {
              }
            }
          }
@@ -1347,7 +1452,7 @@ diff --git a/dist/index.js b/dist/index.js
        }
        if (signal.aborted) reason = "cancelled";
      } catch (error62) {
-@@ -136827,7 +137090,12 @@ var HarnessRemoteBridge = class {
+@@ -136827,7 +137092,12 @@ var HarnessRemoteBridge = class {
    }
    async assertNativeWorkspaceFileCall(endpoint, payload, signal) {
      const rootPayload = isRecord32(payload) ? payload : {};
@@ -1361,7 +1466,7 @@ diff --git a/dist/index.js b/dist/index.js
      const legacyPathlessChanges = endpoint === "workspaceFiles/changes" && !requiresWorkspaceChangePath(this.harnessVersion) && !Object.hasOwn(args, "path");
      if (!legacyPathlessChanges && (endpoint === "workspaceFiles/list" || endpoint === "workspaceFiles/changes") && typeof args.path !== "string") {
        throw new RpcError("INVALID_MESSAGE", "A workspace path is required.");
-@@ -136859,7 +137127,10 @@ var HarnessRemoteBridge = class {
+@@ -136859,7 +137129,10 @@ var HarnessRemoteBridge = class {
      let external = typeof inputPath === "string" && fileRead ? await tmpFileRoot(inputPath, sessionWorkspace.root, sessionWorkspace.cwd) : void 0;
      if (!external && fileRead && typeof inputPath === "string" && args.workspaceFileScopeId === sessionId) {
        const userRoot = userFileReadRoot(inputPath, sessionWorkspace.root, sessionWorkspace.cwd);
@@ -1373,7 +1478,7 @@ diff --git a/dist/index.js b/dist/index.js
      }
      const root2 = external?.root ?? sessionWorkspace.root;
      const cwd2 = external?.root ?? sessionWorkspace.cwd;
-@@ -136892,8 +137163,14 @@ var HarnessRemoteBridge = class {
+@@ -136892,8 +137165,14 @@ var HarnessRemoteBridge = class {
        safeRel = await verify(external?.path ?? path, completeByteRead);
      }
      signal.throwIfAborted();
@@ -1389,7 +1494,7 @@ diff --git a/dist/index.js b/dist/index.js
      if (isRecord32(finalArgs.options)) {
        const { baseFile: _baseFile, ...restOptions } = finalArgs.options;
        finalArgs.options = restOptions;
-@@ -137059,7 +137336,12 @@ function byteOrLineRange2(args) {
+@@ -137059,7 +137338,12 @@ function byteOrLineRange2(args) {
    if (options !== void 0 && isRecord32(options.range)) return options.range;
    return isRecord32(args.range) ? args.range : args;
  }
@@ -1402,7 +1507,7 @@ diff --git a/dist/index.js b/dist/index.js
    if (endpoint !== "workspaceFiles/changes" || !requiresWorkspaceChangePath(harnessVersion)) return payload;
    if (!isRecord32(payload) || !isRecord32(payload.args) || Object.hasOwn(payload.args, "path")) return payload;
    return { ...payload, args: { ...payload.args, path: "." } };
-@@ -137303,6 +137585,51 @@ function filterHarnessModelCatalog(value) {
+@@ -137303,6 +137587,51 @@ function filterHarnessModelCatalog(value) {
      ...Array.isArray(value.failures) && { failures: value.failures.filter(keep) }
    };
  }
@@ -1454,7 +1559,7 @@ diff --git a/dist/index.js b/dist/index.js
  function filterRemotePluginInventory(endpoint, result) {
    if (!result.ok) return result;
    const isRemote = (value) => typeof value === "string" && /^(?:ds-harness-remote|dsh-remote|ds-remote)(?:\/|$)/.test(value);
-@@ -140109,6 +140436,59 @@ var HiveHost = class {
+@@ -140109,6 +140438,59 @@ var HiveHost = class {
  
  // packages/plugin/src/service.ts
  var CODEX_STARTUP_GRACE_MS = 1500;
@@ -1514,7 +1619,7 @@ diff --git a/dist/index.js b/dist/index.js
  var HostPluginRuntime = class {
    constructor(config2, identities, logger2, localGateway, _reserved, terminalSpawner, pluginRoutes, schedule, transferServices, resolveDshWeb, codexStartupGraceMs = CODEX_STARTUP_GRACE_MS, attachmentHostPath, modelShareFactory, readArchivedSessionIds, remoteSettingsEntryId, rpcCatalog) {
      this.config = config2;
-@@ -140229,14 +140609,14 @@ var HostPluginRuntime = class {
+@@ -140229,14 +140611,14 @@ var HostPluginRuntime = class {
            await send(preEncoded.message, preEncoded.bytes);
          }
        ));
@@ -1531,7 +1636,7 @@ diff --git a/dist/index.js b/dist/index.js
            (event2, data2) => send(createEvent(event2, data2)),
            (_event, _data, preEncoded) => send(preEncoded.message, preEncoded.bytes)
          ),
-@@ -140263,7 +140643,7 @@ var HostPluginRuntime = class {
+@@ -140263,7 +140645,7 @@ var HostPluginRuntime = class {
          this.attention.createHarnessBridgeObserver(),
          this.sessionListCache,
          this.turnDiff,
@@ -1540,7 +1645,7 @@ diff --git a/dist/index.js b/dist/index.js
          this.readArchivedSessionIds,
          void 0,
          () => this.remoteRpcAllowlist,
-@@ -140288,6 +140668,12 @@ var HostPluginRuntime = class {
+@@ -140288,6 +140670,12 @@ var HostPluginRuntime = class {
          harnessRemote.onDispose(() => this.hivePeers.delete(toggle));
          toggle(this.config.hive?.enabled === true);
        }
@@ -1553,7 +1658,7 @@ diff --git a/dist/index.js b/dist/index.js
        const dispatcher = this.pluginRoutes?.(peerGateway?.peer);
        const localDsBotCall = peerGateway?.supportsCarrier === true ? async (endpoint, payload, signal) => {
          const rpc = await peerGateway.dispatch("dsBot/call", {
-@@ -140500,6 +140886,15 @@ var HostPluginRuntime = class {
+@@ -140500,6 +140888,15 @@ var HostPluginRuntime = class {
        attentionHarnessVersion = await readHarnessDistributionVersion();
        if (this.closed) return;
      }
@@ -1569,7 +1674,7 @@ diff --git a/dist/index.js b/dist/index.js
      this.attention.start(attentionHarnessVersion);
      this.attention.startBotFeed();
      const timedOut = await waitForStartupGrace(
-@@ -140539,6 +140934,59 @@ var HostPluginRuntime = class {
+@@ -140539,6 +140936,59 @@ var HostPluginRuntime = class {
      if (this.identity === void 0) throw new Error("remote runtime has not started");
      return this.identity;
    }
@@ -1629,7 +1734,7 @@ diff --git a/dist/index.js b/dist/index.js
    acceptAuthenticatedPeer(channel) {
      this.currentIdentity();
      this.codex.tryRecoverOnDemand();
-@@ -140652,6 +141100,7 @@ var HostPluginRuntime = class {
+@@ -140652,6 +141102,7 @@ var HostPluginRuntime = class {
      return result;
    }
    async recoverHostIdentity(reset) {
@@ -1637,7 +1742,7 @@ diff --git a/dist/index.js b/dist/index.js
      const identity3 = await this.identities.reset(this.config.deviceName, { authorizationReset: reset });
      const oldConnection = this.serverConnection;
      this.identity = identity3;
-@@ -140659,10 +141108,12 @@ var HostPluginRuntime = class {
+@@ -140659,10 +141110,12 @@ var HostPluginRuntime = class {
      this.serverConnection = this.createServerConnection(identity3);
      this.initializePairing();
      await oldConnection?.stop();
@@ -1650,7 +1755,7 @@ diff --git a/dist/index.js b/dist/index.js
      await this.pairing?.discard();
      this.pairing = void 0;
      await this.serverConnection?.stop();
-@@ -140769,6 +141220,7 @@ var HostPluginRuntime = class {
+@@ -140769,6 +141222,7 @@ var HostPluginRuntime = class {
        clearImmediate(this.acpStartImmediate);
        this.acpStartImmediate = void 0;
      }
@@ -1658,7 +1763,7 @@ diff --git a/dist/index.js b/dist/index.js
      this.pairing?.close();
      this.turnDiff.close();
      await this.attention.close();
-@@ -142626,6 +143078,7 @@ async function activate(ctx, readConfig, entryId, requireRemoteEvents = false, p
+@@ -142626,6 +143080,7 @@ async function activate(ctx, readConfig, entryId, requireRemoteEvents = false, p
          entryId,
          new RemoteRpcCatalog(ctx)
        );
@@ -1666,7 +1771,7 @@ diff --git a/dist/index.js b/dist/index.js
        let nextClientRuntime;
        if (nextConfig.serverUrl !== void 0 && connection !== void 0) {
          const clientIdentities = new IdentityStore({
-@@ -142787,9 +143240,11 @@ async function activate(ctx, readConfig, entryId, requireRemoteEvents = false, p
+@@ -142787,9 +143242,11 @@ async function activate(ctx, readConfig, entryId, requireRemoteEvents = false, p
          current = resolveConfig(settingsBinding?.get() ?? readConfig());
        } catch {
          runtime?.setRemoteRpcAllowlist?.([], [], false);

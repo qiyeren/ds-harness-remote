@@ -1,5 +1,7 @@
 > **非官方分支 · DSH Go 局域网优先**：基于 v0.6.12 的桌面插件改版。直连默认关闭。[配对、权限边界与验证方法](GO-LAN.md)。下方为上游说明，安装官方 npm 包不会包含本分支改动。
 >
+> **升级提醒 / Upgrade notice**：`lan.4` 对已有及新配对设备使用 Remote 业务权限。升级前请撤销不再信任的直连设备。Existing and new LAN pairings gain Remote business access; revoke untrusted pairings before upgrading.
+>
 > **Unofficial fork · LAN-first DSH Go**: see [setup, limits and tests](GO-LAN.md). The upstream instructions below describe a different distribution.
 
 <p align="center">

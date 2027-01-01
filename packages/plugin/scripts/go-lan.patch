@@ -954,7 +954,21 @@ diff --git a/dist/index.js b/dist/index.js
  function withSessionRowTitle(session2) {
    if (!isRecord31(session2) || typeof session2.title === "string" && session2.title !== "") return session2;
    const values = isRecord31(session2.projections) ? session2.projections.values : void 0;
-@@ -136005,6 +136160,11 @@ var HarnessRemoteBridge = class {
+@@ -135980,6 +136135,13 @@ var PUBLIC_SCHEDULE_ERRORS = {
+   schedule_conflict: "The reminder changed on the Host. Reload and retry."
+ };
+ var allowedEndpoints = new Set(HARNESS_REMOTE_ALLOWLIST);
++// Wire shape only, never an authorization grant. The same Remote bridge
++// validates the endpoint and its arguments on both transports.
++var remoteStreamKinds = new Set([...core03Streams, ...TERMINAL_STREAMS,
++  '$events', 'workspace/follow', 'session/control', 'session/follow', 'userQuestions/attachWait',
++  'toolResults/watch', 'claudeCodeMods/watchBand', 'deviceHub/presence', 'dsBot/feed',
++  'job/list', 'job/follow', 'officeKit/generation', 'officeToPdf/generation', 'remoteAccess/follow',
++  'speech/follow', 'workspaceFiles/changes', 'agentBackends/watch']);
+ var HarnessRemoteBridge = class {
+   constructor(gateway, publish, logger2, harnessVersion, terminal = new TerminalPolicy(() => false, "", /* @__PURE__ */ new Map()), codexWorkspace, resolveWorkspaceRoot, schedule, uploadAttachment, attachmentHostPath, forwardedEventsObserver, sessionListCache, turnDiff, workspaceReadTransport, readArchivedSessionIds, hive, additionalAllowedEndpoints, remoteSettingsEntryId, botAllowed) {
+     this.gateway = gateway;
+@@ -136005,6 +136167,11 @@ var HarnessRemoteBridge = class {
    }
    compactHistoryEnabled = false;
    filterHistoryTools = false;
@@ -966,7 +980,7 @@ diff --git a/dist/index.js b/dist/index.js
    lifetime = new AbortController();
    workspaceDownloads = new WorkspaceDownloadPeer(
      (endpoint, args) => this.call({ endpoint: `workspaceFiles/${endpoint}`, payload: { args } }, true, { additional: false }),
-@@ -136154,7 +136314,7 @@ var HarnessRemoteBridge = class {
+@@ -136154,7 +136321,7 @@ var HarnessRemoteBridge = class {
        controller.abort(new DOMException("The operation was aborted due to timeout", "TimeoutError"));
      }, timeoutMs);
      timer2.unref?.();
@@ -975,7 +989,7 @@ diff --git a/dist/index.js b/dist/index.js
      const invalidatesSessionList = SESSION_LIST_INVALIDATING_ENDPOINTS.has(params.endpoint);
      let dispatchedInvalidatingCall = false;
      let promptSessionId;
-@@ -136218,7 +136378,16 @@ var HarnessRemoteBridge = class {
+@@ -136218,7 +136385,16 @@ var HarnessRemoteBridge = class {
          } catch {
          }
        }
@@ -993,7 +1007,7 @@ diff --git a/dist/index.js b/dist/index.js
        const durationMs = Math.round(performance.now() - startedAt);
        this.logger?.debug("harness remote call ok", {
          endpoint: params.endpoint,
-@@ -136228,12 +136397,13 @@ var HarnessRemoteBridge = class {
+@@ -136228,12 +136404,13 @@ var HarnessRemoteBridge = class {
          return { ...result, value: { ...result.value, canCreateDirectory: true } };
        }
        const archivedSessionIds = params.endpoint === "session/list" && sessionListLookup === void 0 ? readArchivedSessionIdsSafe(this.readArchivedSessionIds) : void 0;
@@ -1008,7 +1022,7 @@ diff --git a/dist/index.js b/dist/index.js
          const cache = sessionListLookup?.cache ?? "miss";
          const logFields = {
            durationMs,
-@@ -136434,7 +136604,7 @@ var HarnessRemoteBridge = class {
+@@ -136434,10 +136611,22 @@ var HarnessRemoteBridge = class {
      const params = transferIdSchema3.parse(input4);
      return { closed: this.transfers.close(params.transferId), transferId: params.transferId };
    }
@@ -1016,8 +1030,24 @@ diff --git a/dist/index.js b/dist/index.js
 +  async openStream(input4, options) {
      const params = streamOpenSchema3.parse(input4);
      const hive = params.endpoint === "agentBackends/watch" ? this.hive : void 0;
-     if (!hive) this.assertAllowed(params.endpoint);
-@@ -136465,11 +136635,19 @@ var HarnessRemoteBridge = class {
+-    if (!hive) this.assertAllowed(params.endpoint);
++    const duplex = this.workspaceReadTransport?.goLan && this.terminalCarrier && params.endpoint === 'terminal/attach';
++    if (duplex) {
++      // Native Go uses a bidirectional attachment instead of follow + write.
++      // Require the same terminal owner, including after a policy change.
++      const target = attachmentArgs.omit({ attachmentId: true }).parse(parseStrictArgsEnvelope(params.payload, 'Invalid terminal attachment.'));
++      const policy = this.terminal, payload = { args: target };
++      const check = () => policy.check('terminal/retain', payload);
++      check();
++      const input = options?.uplink ?? endedUplink();
++      options = { ...options, uplink: (async function* () {
++        for await (const item of input) { check(); yield input2.parse(item); }
++      })() };
++    } else if (!hive) this.assertAllowed(params.endpoint);
+     if (core03Calls.includes(params.endpoint) || MOVED_UNARY_ENDPOINTS.has(params.endpoint)) throw new RpcError("METHOD_NOT_ALLOWED", "This endpoint is not a stream.");
+     if (params.endpoint === "directoryPicker/createDirectory") throw new RpcError("METHOD_NOT_ALLOWED", "Folder creation is not a stream.");
+     if (params.endpoint === "workspace/create" || params.endpoint === "session/create" || params.endpoint === "schedule/create") {
+@@ -136465,11 +136654,19 @@ var HarnessRemoteBridge = class {
      }
      this.lifetime.signal.throwIfAborted();
      const controller = new AbortController();
@@ -1038,7 +1068,7 @@ diff --git a/dist/index.js b/dist/index.js
        const messageFileWatch = params.endpoint === "workspaceFiles/changes" && isMessageFilePath(typertArgsEnvelope(record14(payload)).path);
        if (messageFileWatch) {
          payload = await this.resolveMessageFilePayload(payload, params.endpoint, signal);
-@@ -136479,7 +136657,7 @@ var HarnessRemoteBridge = class {
+@@ -136479,7 +136676,7 @@ var HarnessRemoteBridge = class {
          payload = await this.assertNativeWorkspaceFileCall(params.endpoint, payload, signal);
        }
        signal.throwIfAborted();
@@ -1047,7 +1077,7 @@ diff --git a/dist/index.js b/dist/index.js
        signal.throwIfAborted();
      } catch (error62) {
        this.streams.delete(params.streamId);
-@@ -136498,7 +136676,8 @@ var HarnessRemoteBridge = class {
+@@ -136498,7 +136695,8 @@ var HarnessRemoteBridge = class {
        historyFollow,
        params.transferFrames,
        params.endpoint === "$events",
@@ -1057,7 +1087,7 @@ diff --git a/dist/index.js b/dist/index.js
      );
      return { opened: true, streamId: params.streamId };
    }
-@@ -136650,7 +136829,7 @@ var HarnessRemoteBridge = class {
+@@ -136650,7 +136848,7 @@ var HarnessRemoteBridge = class {
        yield frame;
      }
    }
@@ -1066,7 +1096,7 @@ diff --git a/dist/index.js b/dist/index.js
      let reason = "completed";
      let failure4;
      let closedNotified = false;
-@@ -136715,19 +136894,39 @@ var HarnessRemoteBridge = class {
+@@ -136715,19 +136913,39 @@ var HarnessRemoteBridge = class {
              }
            }
          }
@@ -1111,7 +1141,7 @@ diff --git a/dist/index.js b/dist/index.js
        }
        if (signal.aborted) reason = "cancelled";
      } catch (error62) {
-@@ -137303,6 +137502,51 @@ function filterHarnessModelCatalog(value) {
+@@ -137303,6 +137521,51 @@ function filterHarnessModelCatalog(value) {
      ...Array.isArray(value.failures) && { failures: value.failures.filter(keep) }
    };
  }
@@ -1163,8 +1193,8 @@ diff --git a/dist/index.js b/dist/index.js
  function filterRemotePluginInventory(endpoint, result) {
    if (!result.ok) return result;
    const isRemote = (value) => typeof value === "string" && /^(?:ds-harness-remote|dsh-remote|ds-remote)(?:\/|$)/.test(value);
-@@ -140109,6 +140353,8 @@ var HiveHost = class {
-
+@@ -140109,6 +140372,8 @@ var HiveHost = class {
+ 
  // packages/plugin/src/service.ts
  var CODEX_STARTUP_GRACE_MS = 1500;
 +import { createGoCarrier } from '../go-lan/carrier.mjs';
@@ -1172,25 +1202,46 @@ diff --git a/dist/index.js b/dist/index.js
  var HostPluginRuntime = class {
    constructor(config2, identities, logger2, localGateway, _reserved, terminalSpawner, pluginRoutes, schedule, transferServices, resolveDshWeb, codexStartupGraceMs = CODEX_STARTUP_GRACE_MS, attachmentHostPath, modelShareFactory, readArchivedSessionIds, remoteSettingsEntryId, rpcCatalog) {
      this.config = config2;
-@@ -140117,6 +140363,8 @@ var HostPluginRuntime = class {
-     this.localGateway = localGateway;
-     this.terminalSpawner = terminalSpawner;
-     this.pluginRoutes = pluginRoutes;
-+    this.goRemoteEntryId = remoteSettingsEntryId;
-+    this.goAttachmentHostPath = attachmentHostPath;
-     this.schedule = schedule;
-     this.codexStartupGraceMs = codexStartupGraceMs;
-     this.modelShareFactory = modelShareFactory;
-@@ -140263,7 +140511,7 @@ var HostPluginRuntime = class {
+@@ -140229,14 +140494,14 @@ var HostPluginRuntime = class {
+           await send(preEncoded.message, preEncoded.bytes);
+         }
+       ));
+-      const peerGateway = this.localGateway?.createPeer?.() ?? this.localGateway;
++      const peerGateway = context.goLan?.gateway ?? this.localGateway?.createPeer?.() ?? this.localGateway;
+       const uploadDispatcher = this.pluginRoutes?.(peerGateway?.peer);
+       const uploadBridge = uploadDispatcher === void 0 ? void 0 : new PluginRouteBridge(uploadDispatcher, this.logger);
+       const catalog = this.rpcCatalog;
+       const botAllowed = () => this.remoteRpcAllowlist.allowsHttp("ds-bot", BOT_ENDPOINT);
+       const harnessRemote = peerGateway?.supportsCarrier === true ? new HarnessRemoteBridge(
+         peerGateway,
+-        attachEncodedPublish(
++        context.goLan?.publish ?? attachEncodedPublish(
+           (event2, data2) => send(createEvent(event2, data2)),
+           (_event, _data, preEncoded) => send(preEncoded.message, preEncoded.bytes)
+         ),
+@@ -140263,7 +140528,7 @@ var HostPluginRuntime = class {
          this.attention.createHarnessBridgeObserver(),
          this.sessionListCache,
          this.turnDiff,
 -        { mode: context.transportMode, member: context.memberRelayUpload },
-+        { mode: context.transportMode, member: context.memberRelayUpload, harmonyRelay: context.harmonyRelay },
++        { mode: context.transportMode, member: context.memberRelayUpload, harmonyRelay: context.harmonyRelay, goLan: !!context.goLan },
          this.readArchivedSessionIds,
          void 0,
          () => this.remoteRpcAllowlist,
-@@ -140500,6 +140748,14 @@ var HostPluginRuntime = class {
+@@ -140288,6 +140553,12 @@ var HostPluginRuntime = class {
+         harnessRemote.onDispose(() => this.hivePeers.delete(toggle));
+         toggle(this.config.hive?.enabled === true);
+       }
++      // Go speaks HTTP/mux, not raw Remote RPC. Do not allocate unrelated
++      // loopback, account, model sharing or session transfer handles.
++      if (context.goLan) return {
++        harness: harnessRemote,
++        dispose: () => Promise.all([harnessRemote.closeAll(), codex?.closeAll(), cursor3?.closeAll()])
++      };
+       const dispatcher = this.pluginRoutes?.(peerGateway?.peer);
+       const localDsBotCall = peerGateway?.supportsCarrier === true ? async (endpoint, payload, signal) => {
+         const rpc = await peerGateway.dispatch("dsBot/call", {
+@@ -140500,6 +140771,14 @@ var HostPluginRuntime = class {
        attentionHarnessVersion = await readHarnessDistributionVersion();
        if (this.closed) return;
      }
@@ -1205,7 +1256,7 @@ diff --git a/dist/index.js b/dist/index.js
      this.attention.start(attentionHarnessVersion);
      this.attention.startBotFeed();
      const timedOut = await waitForStartupGrace(
-@@ -140539,6 +140795,66 @@ var HostPluginRuntime = class {
+@@ -140539,6 +140818,57 @@ var HostPluginRuntime = class {
      if (this.identity === void 0) throw new Error("remote runtime has not started");
      return this.identity;
    }
@@ -1250,29 +1301,20 @@ diff --git a/dist/index.js b/dist/index.js
 +      tryDisposePeer(gateway);
 +      throw new Error('An independent Host Peer is required');
 +    }
-+    return createGoCarrier(publish => new HarnessRemoteBridge(
-+      gateway, publish, this.logger, this.harnessVersion,
-+      new TerminalPolicy(() => false, `go-lan:${deviceId}`, new Map()),
-+      void 0, void 0, void 0, void 0, this.goAttachmentHostPath,
-+      this.attention.createHarnessBridgeObserver(), this.sessionListCache, this.turnDiff,
-+      { mode: () => 'LAN', goLan: true, member: () => false, harmonyRelay: () => false },
-+      this.readArchivedSessionIds, void 0, void 0, this.goRemoteEntryId, () => false
-+    ), {
-+      // Allow only references observed by this Peer in this very session.
-+      // resolveMessageFilePayload must resolve the exact opaque path. Neither
-+      // a raw file path nor a relative resource is an attachment capability.
-+      isMessageRead: (endpoint, payload) => {
-+        const args = payload?.args;
-+        return (endpoint === 'workspaceFiles/read' || endpoint === 'workspaceFiles/readBytes' ||
-+          endpoint === 'workspaceFiles/readAll' || endpoint === 'workspaceFiles/stat' || OFFICE_RENDER_ENDPOINTS.has(endpoint)) &&
-+          isMessageFilePath(args?.path) && args.baseFile === void 0 && args.options?.baseFile === void 0;
-+      }
-+    });
++    try {
++      return createGoCarrier(publish => this.connections.createRouter({
++        connectionId: randomUUID25(), peerDeviceId: `go-lan:${deviceId}`,
++        transportMode: () => 'LAN', memberRelayUpload: () => false, goLan: { gateway, publish }
++      }, async message => publish(message.payload.event, message.payload.data)), {
++        isStream: endpoint => endpoint === 'terminal/attach' || remoteStreamKinds.has(endpoint), maxPending: DEFAULT_MAX_PENDING,
++        failure: error => error instanceof RpcError ? error.code : 'FAILED'
++      });
++    } catch (error) { tryDisposePeer(gateway); throw error; }
 +  }
    acceptAuthenticatedPeer(channel) {
      this.currentIdentity();
      this.codex.tryRecoverOnDemand();
-@@ -140652,6 +140968,7 @@ var HostPluginRuntime = class {
+@@ -140652,6 +140982,7 @@ var HostPluginRuntime = class {
      return result;
    }
    async recoverHostIdentity(reset) {
@@ -1280,7 +1322,7 @@ diff --git a/dist/index.js b/dist/index.js
      const identity3 = await this.identities.reset(this.config.deviceName, { authorizationReset: reset });
      const oldConnection = this.serverConnection;
      this.identity = identity3;
-@@ -140659,10 +140976,12 @@ var HostPluginRuntime = class {
+@@ -140659,10 +140990,12 @@ var HostPluginRuntime = class {
      this.serverConnection = this.createServerConnection(identity3);
      this.initializePairing();
      await oldConnection?.stop();
@@ -1293,7 +1335,7 @@ diff --git a/dist/index.js b/dist/index.js
      await this.pairing?.discard();
      this.pairing = void 0;
      await this.serverConnection?.stop();
-@@ -140769,6 +141088,7 @@ var HostPluginRuntime = class {
+@@ -140769,6 +141102,7 @@ var HostPluginRuntime = class {
        clearImmediate(this.acpStartImmediate);
        this.acpStartImmediate = void 0;
      }
@@ -1301,7 +1343,7 @@ diff --git a/dist/index.js b/dist/index.js
      this.pairing?.close();
      this.turnDiff.close();
      await this.attention.close();
-@@ -142626,6 +142946,7 @@ async function activate(ctx, readConfig, entryId, requireRemoteEvents = false, p
+@@ -142626,6 +142960,7 @@ async function activate(ctx, readConfig, entryId, requireRemoteEvents = false, p
          entryId,
          new RemoteRpcCatalog(ctx)
        );
@@ -1309,7 +1351,7 @@ diff --git a/dist/index.js b/dist/index.js
        let nextClientRuntime;
        if (nextConfig.serverUrl !== void 0 && connection !== void 0) {
          const clientIdentities = new IdentityStore({
-@@ -142787,9 +143108,11 @@ async function activate(ctx, readConfig, entryId, requireRemoteEvents = false, p
+@@ -142787,9 +143122,11 @@ async function activate(ctx, readConfig, entryId, requireRemoteEvents = false, p
          current = resolveConfig(settingsBinding?.get() ?? readConfig());
        } catch {
          runtime?.setRemoteRpcAllowlist?.([], [], false);

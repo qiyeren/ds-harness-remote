@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HostPluginRuntime, resolveConfig } from '../dist/index.js';
+import { HostPluginRuntime, resolveConfig, HARNESS_REMOTE_ALLOWLIST, HarnessRemoteBridge } from '../dist/index.js';
 
 // Use the production LAN adapter and HarnessRemoteBridge, but no real user
 // data, translation provider, connection, credential or filesystem access.
@@ -18,9 +18,9 @@ function fixture(t, { dispatch, open, identities = {}, attachmentHostPath } = {}
         calls.push({ endpoint, body });
         return dispatch ? dispatch(endpoint, body) : { ok: true, value: true };
       },
-      async open(endpoint, body, sig) {
+      async open(endpoint, body, sig, uplink) {
         streams.push({ endpoint, body });
-        return open(endpoint, body, sig);
+        return open(endpoint, body, sig, uplink);
       },
       failure() { return { code: 'gateway/internal', message: 'Test failure' }; },
       async dispose() { scope.abort(); }
@@ -37,7 +37,7 @@ function fixture(t, { dispatch, open, identities = {}, attachmentHostPath } = {}
     clients.push(c);
     return {
       call: (endpoint, args = {}) => c.dispatch(endpoint, { args }, ab.signal),
-      follow: (endpoint, args = {}) => c.openStream(endpoint, { args }, undefined, ab.signal),
+      follow: (endpoint, args = {}, uplink) => c.openStream(endpoint, { args }, uplink, ab.signal),
       close: () => c.close()
     };
   };
@@ -146,5 +146,63 @@ test('the same message attachment is readable only after it appeared on this pho
   assert.equal((await read(a, { ...args, path })).ok, false);
   assert.equal((await read(b, args)).ok, false);
   assert.equal((await a.call('workspaceFiles/readBytes', { ...args, baseFile: path })).ok, false);
-  assert.deepEqual(calls, [{ endpoint: 'workspaceFiles/read', body: { args: { ...args, path } } }]);
+  assert.deepEqual(calls.filter(c => c.endpoint !== 'session/list'), [{ endpoint: 'workspaceFiles/read', body: { args: { ...args, path } } }]);
+});
+
+test('every base Remote endpoint enters the shared bridge via the expected Go transport shape', async t => {
+  // Stop at the public bridge boundary. No commands, services or real writes.
+  const routes = new Set(['$events','claudeCodeMods/watchBand','cuaAccess/sessionApps','deviceHub/presence',
+    'dsBot/feed','job/follow','job/list','mcpManager/watch','officeKit/generation','officeToPdf/generation',
+    'remoteAccess/follow','session/control','session/follow','sessionAutoResume/watch','sessionStatus/follow',
+    'speech/follow','toolResults/watch','userQuestions/attachWait','userQuestions/watchTimeout',
+    'workspace/follow','workspaceFiles/changes']);
+  const {connect}=fixture(t);
+  const c=connect('paired');
+  const seen=[];
+  t.mock.method(HarnessRemoteBridge.prototype,'call',async ({endpoint})=>{seen.push(endpoint);return {ok:true};});
+  t.mock.method(HarnessRemoteBridge.prototype,'openStream',async ({endpoint})=>{seen.push(endpoint);});
+  for(const ep of new Set(HARNESS_REMOTE_ALLOWLIST)) {
+    if(routes.has(ep)) await (await c.follow(ep)).cancel();
+    else assert.equal((await c.call(ep)).ok,true,ep);
+  }
+  assert.deepEqual(seen,[...new Set(HARNESS_REMOTE_ALLOWLIST)]);
+  t.diagnostic(`${seen.length} unique Remote endpoints entered the common bridge`);
+});
+
+test('Go duplex terminal requires the owning device and enabled Host for every input', async t => {
+  const {host,connect,streams} = fixture(t,{async *open(ep,body,sig,up) {
+    for await (const v of up) yield {type:'ack',sequence:v.sequence};
+  }});
+  const a = connect('A'), b = connect('B'), target = {agentId:'demo',id:'console'};
+  const attach = c => c.follow('terminal/attach', target, [{type:'resize',sequence:1,rows:25,cols:80}]);
+  host.setTerminalEnabled(false);
+  await assert.rejects(attach(a));
+  host.setTerminalEnabled(true);
+  await assert.rejects(attach(a));
+  assert.equal((await a.call('terminal/create',{agentId:'demo',request:{id:'console'}})).ok,true);
+  await assert.rejects(attach(b));
+  assert.deepEqual(await Array.fromAsync(await attach(a)),[{type:'ack',sequence:1}]);
+  assert.deepEqual(streams.map(s=>s.endpoint),['terminal/attach']);
+  host.setTerminalEnabled(false);
+  await assert.rejects(attach(a));
+});
+
+test('all Remote goal operations and authenticated business requests reach the host once; conflicts survive', async t => {
+  const conflict = { ok: false, error: { code: 'goal_conflict', message: 'revision changed', details: {} } };
+  const { connect, calls, host } = fixture(t, { dispatch: (ep, body) => body.args.ref?.revision === 2 ? conflict : { ok:true, value:ep } });
+  host.harnessVersion = '0.4.0-rc.2';
+  for (const id of ['existing','new']) {
+    const c = connect(id);
+    const args = {agentId:'test',ref:{id:'test',revision:3}};
+    for (const ep of ['goals/resume','goals/get','goals/create','goals/edit','goals/complete','goals/pause','goals/clear','schedule/catalog','credentials/set','speech/catalog','sessionAutoResume/decide','subagents/prompt','workspace/rename','llm/listProviders']) {
+      const n = calls.length;
+      assert.deepEqual(await c.call(ep,args),{ok:true,value:ep},ep);
+      assert.deepEqual(calls.slice(n),[{endpoint:ep,body:{args}}]);
+    }
+    assert.deepEqual(await c.call('goals/resume',{...args,ref:{id:'test',revision:2}}),conflict);
+    for (const ep of ['settings/update','settings/replace','settings/mutate']) assert.equal((await c.call(ep,{ns:'ds-harness-remote'})).ok,false);
+    await assert.rejects(c.follow('goals/resume',args));
+    await c.close();
+    assert.equal((await c.call('goals/resume',args)).ok,false);
+  }
 });

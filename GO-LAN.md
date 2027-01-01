@@ -10,11 +10,13 @@
 
 ## 边界
 
-- 仅在所选私有 IPv4 地址监听，限制同子网来源，使用加密、独立设备授权和受限的会话接口。不对外代理桌面 Web 服务。只在可信网络上开启，不要做公网端口转发。
-- 手机可以查看和操作会话、处理审批、接收实时输出、查看会话附件，以及使用桌面已配置的思考翻译。请仅授权本人可信设备。直连不继承中继的终端、凭据和插件管理权限。要彻底移除设备，请分别撤销直连和 Remote 授权。
+- **升级前检查设备**：从 `0.6.12+lan.4` 起，所有已配对及新配对的直连设备自动获得 Remote 业务权限，不用重新配对。包括目标管理、工作区文件、设置、凭据操作和插件管理等；终端仍须桌面开启并校验所属设备。请先撤销不再信任的设备。直连授权独立于中继账号，彻底移除设备需分别撤销两边授权。
+- 仅监听所选私有 IPv4，限制同子网来源，使用加密和设备认证。不对外代理桌面 Web 服务，不要做公网端口转发。共用业务处理不等于所有专用协议均相同：直连二进制上传单次请求上限为 8 MiB；外部代理、会话迁移等仍取决于客户端和传输支持。
 - 直连按协商压缩大帧，为实时消息让出传输机会。中继连接共享保守的发送预算（每台服务器每秒 288 KiB，突发 128 KiB），适合低带宽上行；高速中继上的批量传输可能变慢。聊天首屏缩小，历史仍可向前翻页。
 
 ## Distribution and verification
+
+**Before upgrading to lan.4**, revoke untrusted LAN pairings. Both existing and new paired devices receive Remote business access, including goal management, files, settings, credentials and plugin operations, subject to host policy. Terminal access requires the host switch and device ownership. LAN trust is independent of account membership. Binary uploads are limited to 8 MiB per request; dedicated transport features may differ.
 
 Use the repository root at this branch as the Desktop plugin. The prebuilt GitHub entries are committed. The LAN modules live in `packages/plugin/go-lan/`. This fork maintains an overlay against the release bundles, **not** a full port of these changes to upstream TypeScript. After bundling, the build applies `packages/plugin/scripts/go-lan.patch` using Git. Rebase and retest the overlay before moving to another upstream version.
 

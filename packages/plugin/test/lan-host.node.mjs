@@ -41,14 +41,14 @@ function fixture(t, source) {
   return { host, calls, opened, disposed, cfg };
 }
 
-test('a paired Go client can submit a message once, cannot manage the desktop, and owns a disposable Peer', async t => {
+test('paired Go phones share Remote business access but cannot manage LAN or override host policy', async t => {
   const { host, calls, disposed } = fixture(t);
   const a = host.createGoLanCarrier('phone-A');
   const b = host.createGoLanCarrier('phone-B');
   t.after(() => Promise.all([a.close(), b.close()]));
   const message = { args: { request: { sessionId: 'chat', input: 'hello' } } };
   assert.equal((await a.dispatch('session/prompt', message, signal())).ok, true);
-  for (const method of ['goLan.pair', 'settings/replace', 'pluginManager/updateBundle', 'credentials/set', 'terminal/write', 'other/op']) {
+  for (const method of ['goLan.pair', 'settings/replace', 'pluginManager/updateBundle', 'terminal/write', 'other/op']) {
     assert.equal((await a.dispatch(method, payload, signal())).ok, false, method);
   }
   await a.close();
@@ -118,12 +118,12 @@ test('only a locally authenticated desktop may manage the LAN service, with fixe
   assert.deepEqual(actions, [{ action: 'enable', input: { interfaceId: 'id' } }, { action: 'revoke', input: { id: 'a' } }]);
 });
 
-test('LAN chat cannot dispatch plugin installation actions or attach a question wait as a unary call', async t => {
+test('LAN rejects invalid plugin proposals and question waits as unary calls', async t => {
   const { host, calls, opened } = fixture(t, async function* () { yield { remainingMs: 999 }; });
   const a = host.createGoLanCarrier('test');
   t.after(() => a.close());
   for (const method of ['actionCards/act', 'userQuestions/attachWait']) {
-    assert.equal((await a.dispatch(method, payload, signal())).error?.code, 'METHOD_NOT_ALLOWED');
+    assert.equal((await a.dispatch(method, payload, signal())).ok, false);
   }
   const wait = await a.openStream('userQuestions/attachWait', { args: { agentId: 'a', callId: 'b' } }, undefined, signal());
   const ticks = [];

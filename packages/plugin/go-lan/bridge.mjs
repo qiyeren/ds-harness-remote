@@ -648,7 +648,12 @@ export function createGoBridge(options = {}) {
         writeJson(res, 404, { error: { code: 'not_found', message: 'Not found.' } });
         return;
       }
-      if (!isJsonContentType(req)) {
+      const upload = endpoint === 'session/uploadFileBinary';
+      if (upload && req.headers['content-type']?.split(';', 1)[0].trim().toLowerCase() !== 'application/octet-stream') {
+        writeText(res, 415, 'Expected an octet stream.');
+        return;
+      }
+      if (!upload && !isJsonContentType(req)) {
         writeText(res, 415, 'Content-Type must be application/json.');
         return;
       }
@@ -661,6 +666,24 @@ export function createGoBridge(options = {}) {
             try { if (!req.complete) req.socket?.destroy(); } catch { /* ignore */ }
           });
           return;
+        }
+        return;
+      }
+      if (upload) {
+        const sessionId = oneQueryValue(url, 'sessionId');
+        const name = oneQueryValue(url, 'name');
+        const mediaType = oneQueryValue(url, 'mediaType');
+        if (!sessionId || ['name','mediaType'].some(k => url.searchParams.getAll(k).length > 1)) {
+          writeText(res, 400, 'Invalid upload parameters.');
+          return;
+        }
+        const payload = { sessionId, ...(name === null ? {} : { name }), ...(mediaType === null ? {} : { mediaType }), data: raw.toString('base64') };
+        const result = await dispatch('remoteUploads/upload', { args: { endpoint: mediaType === null ? 'file' : 'image', payload } }, context.controller.signal);
+        if (context.controller.signal.aborted || res.destroyed) return;
+        if (result?.ok && result.value?.status === 200 && typeof result.value.json?.ok === 'boolean') {
+          writeJson(res, 200, result.value.json);
+        } else {
+          writeJson(res, 200, {ok:false,error:{code:'upload/failed',message:'Upload failed.',details:{}}});
         }
         return;
       }

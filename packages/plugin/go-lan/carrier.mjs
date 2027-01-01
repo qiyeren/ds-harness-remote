@@ -1,32 +1,10 @@
 import { TransformStream } from 'node:stream/web';
 import { randomUUID } from 'node:crypto';
 
-// The computer transport is not a second Desktop web server. Only the DSH
-// operations needed by a chat client are forwarded, and HarnessRemoteBridge
-// still performs its usual argument, permission and response checks.
-const calls = new Set([
-  '$events/result', 'agentPresets/list', 'agentPresets/read', 'agentPresets/select',
-  'cotTranslation/limits', 'cotTranslation/translate',
-  'commands/list', 'goals/get', 'messageFeedback/list', 'messageFeedback/put', 'messageFeedback/delete',
-  'models/catalog', 'models/initializeDefaultModel', 'permissionPresets/catalog', 'pluginInventory/list',
-  'pluginManager/listBundles', 'pluginManager/listPlugins', 'session/attachment', 'session/cancel',
-  'session/create', 'session/events', 'session/fork', 'session/list', 'session/modelCatalog',
-  'session/initializeDefaultModel', 'session/page', 'session/projections', 'session/prompt',
-  'session/rename', 'session/search', 'session/selectModel', 'session/updateQueue',
-  'sessionReferenceResolver/candidates', 'sessionStatus/mark', 'settings/describe', 'skills/list',
-  'subagents/list', 'subagents/interruptByUser', 'subagents/selectModelByUser',
-  'userQuestions/answer', 'userQuestions/holdTimeout',
-  'workspace/archiveSession', 'workspace/unarchiveSession', 'workspace/pinSession', 'workspace/unpinSession'
-]);
-
-const streams = new Set([
-  '$events', 'workspace/follow', 'session/control', 'session/follow', 'sessionStatus/follow',
-  'sessionAutoResume/watch', 'userQuestions/attachWait', 'userQuestions/watchTimeout', 'toolResults/watch'
-]);
-
-export function createGoCarrier(createHarness, { isMessageRead = () => false } = {}) {
+// Transport only. The authenticated Remote peer owns policy and disposal.
+export function createGoCarrier(createHarness, { isStream, maxPending, failure }) {
   const active = new Map();
-  const harness = createHarness(async (event, frame) => {
+  const { harness, dispose } = createHarness(async (event, frame) => {
     const slot = active.get(frame.streamId);
     if (!slot) return;
     // Backpressure goes all the way to the Host iterator. Do not duplicate a
@@ -38,19 +16,22 @@ export function createGoCarrier(createHarness, { isMessageRead = () => false } =
     }
   });
   let closing;
+  let pending = 0;
   return {
     async dispatch(endpoint, payload, signal) {
-      if (closing || signal?.aborted || (!calls.has(endpoint) && !isMessageRead(endpoint, payload))) {
+      if (closing || signal?.aborted || isStream(endpoint)) {
         return { ok: false, error: { code: 'METHOD_NOT_ALLOWED', message: 'Unavailable on this connection.', details: {} } };
       }
+      if (pending >= maxPending) return { ok:false, error:{ code:'RATE_LIMITED', message:'Too many pending requests.', details:{} } };
+      pending++;
       try {
-        return await harness.call({ endpoint, payload }, false, { additional: false, signal });
+        return await harness.call({ endpoint, payload }, false, { signal });
       } catch (error) {
-        return { ok: false, error: { code: error?.code === 'PERMISSION_DENIED' ? error.code : 'FAILED', message: 'Remote request failed.', details: {} } };
-      }
+        return { ok: false, error: { code: failure(error), message: 'Remote request failed.', details: {} } };
+      } finally { pending--; }
     },
     async openStream(endpoint, payload, uplink, signal) {
-      if (closing || !streams.has(endpoint)) throw new Error('Unavailable on this connection.');
+      if (closing || !isStream(endpoint)) throw new Error('Unavailable on this connection.');
       signal.throwIfAborted();
       const streamId = randomUUID();
       let controller;
@@ -77,7 +58,7 @@ export function createGoCarrier(createHarness, { isMessageRead = () => false } =
     close() {
       if (!closing) {
         for (const slot of active.values()) slot.stop(new Error('Peer disconnected.'));
-        closing = harness.closeAll();
+        closing = dispose();
       }
       return closing;
     }

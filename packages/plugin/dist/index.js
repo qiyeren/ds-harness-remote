@@ -76903,7 +76903,7 @@ function parseIpv6(value) {
 }
 
 // packages/plugin/src/version.ts
-var PLUGIN_VERSION = "0.6.12+lan.3";
+var PLUGIN_VERSION = "0.6.12+lan.4";
 
 // packages/plugin/src/server-api.ts
 var TERMINAL_CONTROL_CHARACTERS = /[\u0000-\u001f\u007f-\u009f]/u;
@@ -136135,6 +136135,13 @@ var PUBLIC_SCHEDULE_ERRORS = {
   schedule_conflict: "The reminder changed on the Host. Reload and retry."
 };
 var allowedEndpoints = new Set(HARNESS_REMOTE_ALLOWLIST);
+// Wire shape only, never an authorization grant. The same Remote bridge
+// validates the endpoint and its arguments on both transports.
+var remoteStreamKinds = new Set([...core03Streams, ...TERMINAL_STREAMS,
+  '$events', 'workspace/follow', 'session/control', 'session/follow', 'userQuestions/attachWait',
+  'toolResults/watch', 'claudeCodeMods/watchBand', 'deviceHub/presence', 'dsBot/feed',
+  'job/list', 'job/follow', 'officeKit/generation', 'officeToPdf/generation', 'remoteAccess/follow',
+  'speech/follow', 'workspaceFiles/changes', 'agentBackends/watch']);
 var HarnessRemoteBridge = class {
   constructor(gateway, publish, logger2, harnessVersion, terminal = new TerminalPolicy(() => false, "", /* @__PURE__ */ new Map()), codexWorkspace, resolveWorkspaceRoot, schedule, uploadAttachment, attachmentHostPath, forwardedEventsObserver, sessionListCache, turnDiff, workspaceReadTransport, readArchivedSessionIds, hive, additionalAllowedEndpoints, remoteSettingsEntryId, botAllowed) {
     this.gateway = gateway;
@@ -136607,7 +136614,19 @@ var HarnessRemoteBridge = class {
   async openStream(input4, options) {
     const params = streamOpenSchema3.parse(input4);
     const hive = params.endpoint === "agentBackends/watch" ? this.hive : void 0;
-    if (!hive) this.assertAllowed(params.endpoint);
+    const duplex = this.workspaceReadTransport?.goLan && this.terminalCarrier && params.endpoint === 'terminal/attach';
+    if (duplex) {
+      // Native Go uses a bidirectional attachment instead of follow + write.
+      // Require the same terminal owner, including after a policy change.
+      const target = attachmentArgs.omit({ attachmentId: true }).parse(parseStrictArgsEnvelope(params.payload, 'Invalid terminal attachment.'));
+      const policy = this.terminal, payload = { args: target };
+      const check = () => policy.check('terminal/retain', payload);
+      check();
+      const input = options?.uplink ?? endedUplink();
+      options = { ...options, uplink: (async function* () {
+        for await (const item of input) { check(); yield input2.parse(item); }
+      })() };
+    } else if (!hive) this.assertAllowed(params.endpoint);
     if (core03Calls.includes(params.endpoint) || MOVED_UNARY_ENDPOINTS.has(params.endpoint)) throw new RpcError("METHOD_NOT_ALLOWED", "This endpoint is not a stream.");
     if (params.endpoint === "directoryPicker/createDirectory") throw new RpcError("METHOD_NOT_ALLOWED", "Folder creation is not a stream.");
     if (params.endpoint === "workspace/create" || params.endpoint === "session/create" || params.endpoint === "schedule/create") {
@@ -140363,8 +140382,6 @@ var HostPluginRuntime = class {
     this.localGateway = localGateway;
     this.terminalSpawner = terminalSpawner;
     this.pluginRoutes = pluginRoutes;
-    this.goRemoteEntryId = remoteSettingsEntryId;
-    this.goAttachmentHostPath = attachmentHostPath;
     this.schedule = schedule;
     this.codexStartupGraceMs = codexStartupGraceMs;
     this.modelShareFactory = modelShareFactory;
@@ -140477,14 +140494,14 @@ var HostPluginRuntime = class {
           await send(preEncoded.message, preEncoded.bytes);
         }
       ));
-      const peerGateway = this.localGateway?.createPeer?.() ?? this.localGateway;
+      const peerGateway = context.goLan?.gateway ?? this.localGateway?.createPeer?.() ?? this.localGateway;
       const uploadDispatcher = this.pluginRoutes?.(peerGateway?.peer);
       const uploadBridge = uploadDispatcher === void 0 ? void 0 : new PluginRouteBridge(uploadDispatcher, this.logger);
       const catalog = this.rpcCatalog;
       const botAllowed = () => this.remoteRpcAllowlist.allowsHttp("ds-bot", BOT_ENDPOINT);
       const harnessRemote = peerGateway?.supportsCarrier === true ? new HarnessRemoteBridge(
         peerGateway,
-        attachEncodedPublish(
+        context.goLan?.publish ?? attachEncodedPublish(
           (event2, data2) => send(createEvent(event2, data2)),
           (_event, _data, preEncoded) => send(preEncoded.message, preEncoded.bytes)
         ),
@@ -140511,7 +140528,7 @@ var HostPluginRuntime = class {
         this.attention.createHarnessBridgeObserver(),
         this.sessionListCache,
         this.turnDiff,
-        { mode: context.transportMode, member: context.memberRelayUpload, harmonyRelay: context.harmonyRelay },
+        { mode: context.transportMode, member: context.memberRelayUpload, harmonyRelay: context.harmonyRelay, goLan: !!context.goLan },
         this.readArchivedSessionIds,
         void 0,
         () => this.remoteRpcAllowlist,
@@ -140536,6 +140553,12 @@ var HostPluginRuntime = class {
         harnessRemote.onDispose(() => this.hivePeers.delete(toggle));
         toggle(this.config.hive?.enabled === true);
       }
+      // Go speaks HTTP/mux, not raw Remote RPC. Do not allocate unrelated
+      // loopback, account, model sharing or session transfer handles.
+      if (context.goLan) return {
+        harness: harnessRemote,
+        dispose: () => Promise.all([harnessRemote.closeAll(), codex?.closeAll(), cursor3?.closeAll()])
+      };
       const dispatcher = this.pluginRoutes?.(peerGateway?.peer);
       const localDsBotCall = peerGateway?.supportsCarrier === true ? async (endpoint, payload, signal) => {
         const rpc = await peerGateway.dispatch("dsBot/call", {
@@ -140836,24 +140859,15 @@ var HostPluginRuntime = class {
       tryDisposePeer(gateway);
       throw new Error('An independent Host Peer is required');
     }
-    return createGoCarrier(publish => new HarnessRemoteBridge(
-      gateway, publish, this.logger, this.harnessVersion,
-      new TerminalPolicy(() => false, `go-lan:${deviceId}`, new Map()),
-      void 0, void 0, void 0, void 0, this.goAttachmentHostPath,
-      this.attention.createHarnessBridgeObserver(), this.sessionListCache, this.turnDiff,
-      { mode: () => 'LAN', goLan: true, member: () => false, harmonyRelay: () => false },
-      this.readArchivedSessionIds, void 0, void 0, this.goRemoteEntryId, () => false
-    ), {
-      // Allow only references observed by this Peer in this very session.
-      // resolveMessageFilePayload must resolve the exact opaque path. Neither
-      // a raw file path nor a relative resource is an attachment capability.
-      isMessageRead: (endpoint, payload) => {
-        const args = payload?.args;
-        return (endpoint === 'workspaceFiles/read' || endpoint === 'workspaceFiles/readBytes' ||
-          endpoint === 'workspaceFiles/readAll' || endpoint === 'workspaceFiles/stat' || OFFICE_RENDER_ENDPOINTS.has(endpoint)) &&
-          isMessageFilePath(args?.path) && args.baseFile === void 0 && args.options?.baseFile === void 0;
-      }
-    });
+    try {
+      return createGoCarrier(publish => this.connections.createRouter({
+        connectionId: randomUUID25(), peerDeviceId: `go-lan:${deviceId}`,
+        transportMode: () => 'LAN', memberRelayUpload: () => false, goLan: { gateway, publish }
+      }, async message => publish(message.payload.event, message.payload.data)), {
+        isStream: endpoint => endpoint === 'terminal/attach' || remoteStreamKinds.has(endpoint), maxPending: DEFAULT_MAX_PENDING,
+        failure: error => error instanceof RpcError ? error.code : 'FAILED'
+      });
+    } catch (error) { tryDisposePeer(gateway); throw error; }
   }
   acceptAuthenticatedPeer(channel) {
     this.currentIdentity();

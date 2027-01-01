@@ -104,6 +104,8 @@ function makeHarness({ token = TOKEN, version = VERSION, name = NAME } = {}) {
   const dispatch = async (endpoint, payload, signal) => {
     recorded.dispatch.push({ endpoint, payload, signal });
     switch (endpoint) {
+      case 'remoteUploads/upload':
+        return {ok:true,value:{status:200,json:{ok:true,value:{name:payload.args.payload.name}}}};
       case 'session/list':
         return { ok: true, value: { sessions: [{ id: 's1', title: 'LAN chat' }, { id: 's2', title: 'Second' }] } };
       case 'session/prompt':
@@ -911,6 +913,21 @@ test('dsh login issues its own scoped cookie and serves only a minimal boot grap
 // ---------------------------------------------------------------------------
 // HTTP RPC carrier: endpoint paths stay allowlist-checked by `dispatch`.
 // ---------------------------------------------------------------------------
+
+test('authenticated Go binary upload uses only the Remote upload route, preserving bytes and receipt', async t => {
+  const h=setup(t);
+  const {cookie}=await connectDsh(h);
+  const bytes=Buffer.from([0,128,255]);
+  const send=(Cookie,suffix='')=>request(h,'dsh',{method:'POST',path:'/api/session/uploadFileBinary?sessionId=demo&name=test.bin'+suffix,headers:{Host:DSH_HOST,Cookie,'Content-Type':'application/octet-stream'},body:bytes});
+  assert.equal((await send('bad')).status,401);
+  assert.equal((await send(cookie,'&sessionId=other')).status,400);
+  const response=await send(cookie);
+  assert.equal(response.status,200);
+  assert.deepEqual(response.json(),{ok:true,value:{name:'test.bin'}});
+  assert.equal(h.recorded.dispatch.length,1);
+  assert.equal(h.recorded.dispatch[0].endpoint,'remoteUploads/upload');
+  assert.deepEqual(h.recorded.dispatch[0].payload.args,{endpoint:'file',payload:{sessionId:'demo',name:'test.bin',data:bytes.toString('base64')}});
+});
 
 test('HTTP RPC forwards list, prompt and approval envelopes with exact endpoint and payload', async t => {
   const h = setup(t);
